@@ -28,7 +28,7 @@ public static class Book
             throw new InvalidDataException("Choose an EPUB, AZW, AZW3 or MOBI file.");
         string folder = Path.GetDirectoryName(path);
         string stage = Path.Combine(folder, ".rebind-" + Guid.NewGuid().ToString("N") + ".tmp");
-        string converted = Path.Combine(Path.GetTempPath(), "Rebind-" + Guid.NewGuid().ToString("N") + ".epub");
+        string converted = kindle ? Path.Combine(Path.GetTempPath(), "Rebind-" + Guid.NewGuid().ToString("N") + ".epub") : null;
         var result = new Result();
         try
         {
@@ -38,17 +38,18 @@ public static class Book
             {
                 Verify(input);
                 var readings = new ReadingIndex();
-                foreach (var page in input.Entries.Where(e => IsPage(e.Name)))
+                foreach (var page in input.Entries.Where(e => IsPageExtension(Path.GetExtension(e.Name).ToLowerInvariant())))
                     readings.Learn(Read(page));
                 using (var stagedFile = new FileStream(stage, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
                 {
                     WriteMimeHeader(stagedFile);
+                    var copyBuffer = new byte[81920];
                     using (var output = new ZipArchive(stagedFile, ZipArchiveMode.Create, true))
                     foreach (var entry in input.Entries)
                     {
                         if (entry.FullName == "mimetype") continue;
                         string type = Path.GetExtension(entry.Name).ToLowerInvariant();
-                        if (IsPage(entry.Name) || type == ".css")
+                        if (IsPageExtension(type) || type == ".css")
                         {
                             byte[] data = Read(entry);
                             if (type == ".css")
@@ -69,7 +70,7 @@ public static class Book
                             var copy = output.CreateEntry(entry.FullName);
                             if (entry.Name.Length > 0)
                                 using (var source = entry.Open())
-                                using (var dest = copy.Open()) CopyResource(source, dest, entry.Length);
+                                using (var dest = copy.Open()) CopyResource(source, dest, entry.Length, copyBuffer);
                         }
                     }
                     FinishDirectory(stagedFile);
@@ -138,9 +139,8 @@ public static class Book
             throw new InvalidDataException("This EPUB is missing its package file.");
     }
 
-    static void CopyResource(Stream source, Stream dest, long remaining)
+    static void CopyResource(Stream source, Stream dest, long remaining, byte[] buffer)
     {
-        byte[] buffer = new byte[81920];
         int n;
         while ((n = source.Read(buffer, 0, buffer.Length)) != 0)
         {
@@ -163,6 +163,7 @@ public static class Book
                 count = stream.Read(data, i, data.Length - i);
                 if (count == 0) throw new InvalidDataException("Incomplete book file.");
             }
+            if (stream.ReadByte() != -1) throw new InvalidDataException("Unexpected book file size.");
         }
         return data;
     }
@@ -225,9 +226,8 @@ public static class Book
             return XDocument.Load(reader, LoadOptions.PreserveWhitespace);
     }
 
-    static bool IsPage(string name)
+    static bool IsPageExtension(string ext)
     {
-        string ext = Path.GetExtension(name).ToLowerInvariant();
         return ext == ".xhtml" || ext == ".html" || ext == ".htm";
     }
 

@@ -48,4 +48,13 @@ if ((Read-Page $r.Output c.css) -ne 'body{writing-mode:vertical-rl} rt {color:bl
 if ([Book]::Clean($r.Output).Output) {throw "Repeat"}
 $second=[Book]::Clean($path)
 if ($second.Output -eq $r.Output -or (Read-Page $second.Output a.xhtml) -notlike '*<ruby>漢字<rt>かんじ</rt></ruby>*' -or $hash -ne (Get-FileHash $path).Hash) {throw "Safety"}
+$anchors="$dir\anchors.epub"
+$zip=[IO.Compression.ZipFile]::Open($anchors,'Create')
+try {
+ Add-Page META-INF/container.xml '<container><rootfile full-path="book.opf"/></container>'
+ Add-Page book.opf '<package/>'
+ Add-Page multiline.xhtml "<html><body><p><a`n/>森<a`n/>もり<a`n/></p></body></html>"
+} finally { $zip.Dispose() }
+$restored=[Book]::Clean($anchors)
+if (!$restored.Output -or !(Read-Page $restored.Output multiline.xhtml).Contains('<ruby>森<rt>もり</rt></ruby>')) {throw 'Multiline anchors'}
 "PASS $dir"

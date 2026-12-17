@@ -51,7 +51,7 @@ sealed class ReadingIndex
         string html = Encoding.UTF8.GetString(data);
         parentheses += Bracketed.Matches(html).Count;
         existingRuby += Regex.Matches(html, @"<ruby\b").Count;
-        if (!html.Contains("<a>") && !html.Contains("<a/") && !html.Contains("<a ")) return;
+        if (!html.Contains("<a")) return;
         foreach (Match pair in Pair.Matches(html))
         {
             Add(pair.Groups[1].Value, pair.Groups[2].Value);

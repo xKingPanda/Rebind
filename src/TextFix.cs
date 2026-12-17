@@ -13,6 +13,8 @@ static class TextFix
     const string Parentheses = @"|(?<!" + Kanji + @")(?<base>" + Kanji + @"+)(?:（" + Reading + @"）|\(" + Reading + @"\))";
     const string Japanese = @"㐀-䶿一-鿿々〆〇ぁ-ゖァ-ヺーゝゞヽヾ豈-﫿";
     static readonly Regex Inclusive = new Regex(Aozora + Parentheses);
+    static readonly char[] ReadingOpeners = { '《', '（', '(' };
+    static readonly char[] GapCharacters = { ' ', '\t', '\r', '\n', '\u00a0' };
     static readonly Regex Gap = new Regex(@"(?<=[" + Japanese + @"「『（])[ \t\r\n\u00a0]+(?=[" + Japanese + @"、。！？）」』])");
     static readonly Regex Inline = new Regex(@"(^|(?<=;))\s*(?:display\s*:\s*(?:inline(?:-block)?|block|contents|none)|(?:-webkit-|-epub-)?ruby-position\s*:\s*(?:under|after|inter-character))\s*(?:!\s*important\s*)?(?:;|$)", RegexOptions.IgnoreCase);
 
@@ -185,8 +187,9 @@ static class TextFix
         string value = text.Value;
         XNamespace ns = text.Parent.Name.Namespace;
         int cursor = 0;
-        var nodes = new List<XNode>();
-        foreach (Match m in Inclusive.Matches(value))
+        List<XNode> nodes = null;
+        Match first = value.IndexOfAny(ReadingOpeners) < 0 ? Match.Empty : Inclusive.Match(value);
+        for (Match m = first; m.Success; m = m.NextMatch())
         {
             string word = m.Groups["base"].Value, kana = m.Groups["reading"].Value;
             int start = m.Index;
@@ -213,12 +216,13 @@ static class TextFix
                     else continue;
                 }
             }
+            if (nodes == null) nodes = new List<XNode>();
             if (start > cursor) nodes.Add(new XText(CloseGaps(value.Substring(cursor, start - cursor), result)));
             nodes.Add(new XElement(ns + "ruby", word, new XElement(ns + "rt", kana)));
             result.Readings++;
             cursor = m.Index + m.Length;
         }
-        if (cursor == 0)
+        if (nodes == null)
         {
             string fixedText = CloseGaps(value, result);
             if (fixedText != value) text.Value = fixedText;
@@ -230,6 +234,7 @@ static class TextFix
 
     static string CloseGaps(string value, Result result)
     {
+        if (value.IndexOfAny(GapCharacters) < 0) return value;
         bool fragmented = value.Trim().Length > 5 && Regex.IsMatch(value, "[" + Japanese + "] [ぁ-ん] ["
             + Japanese + "]");
         return Gap.Replace(value, m => {
