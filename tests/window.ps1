@@ -26,6 +26,9 @@ function Test-Drop($file,$expected) {
  $event.RoutedEvent=[Windows.DragDrop]::DropEvent
  [Threading.SynchronizationContext]::SetSynchronizationContext([Windows.Threading.DispatcherSynchronizationContext]::new($window.Dispatcher))
  $window.RaiseEvent($event)
+ Wait-Cleanup $expected
+}
+function Wait-Cleanup($expected) {
  $end=[datetime]::Now.AddSeconds(10)
  while (!$window.AllowDrop -and [datetime]::Now -lt $end) {
    $window.Dispatcher.Invoke([Windows.Threading.DispatcherPriority]::Background,[action]{})
@@ -33,7 +36,7 @@ function Test-Drop($file,$expected) {
  }
  $title=$root.FindName("Heading").Text
  "$title | "+$root.FindName("Detail").Text
- if ($title -notlike $expected) {throw "Unexpected window state"}
+ if (!$window.AllowDrop -or $title -notlike $expected) {throw "Unexpected window state"}
 }
 Save-View home
 $toggle=$root.FindName("Theme")
@@ -43,7 +46,48 @@ Save-View dark
 Test-Drop "$dir\bad.txt" "Couldn*"
 Test-Drop $path "Your EPUB is ready"
 Save-View done
+$first="$dir\The Secret Garden.epub"
+$last="$dir\雪国.epub"
+$broken="$dir\Damaged.epub"
+Copy-Item $path $first
+Copy-Item $path $last
+Set-Content $broken 'invalid'
+$files=@($first,$broken,$r.Output,$last,$first)
+Test-Drop $files 'Finished 4 books'
+$list=$root.FindName('Results')
+if ($root.FindName('Detail').Text -ne '2 saved  ·  1 unchanged  ·  1 failed' -or $list.Items.Count -ne 4) {throw 'Batch totals'}
+if ($list.Items[1].Status -notlike 'Failed*' -or $list.Items[2].Status -ne 'No changes found') {throw 'Batch statuses'}
+foreach ($i in 0,3) {
+ $expected=$files[$i] -replace '\.epub$',' (cleaned).epub'
+ if ($list.Items[$i].Output -ne $expected -or (Read-Page $expected a.xhtml) -cne $html) {throw 'Batch output'}
+ if ((Get-FileHash $files[$i]).Hash -ne $hash) {throw 'Original changed'}
+}
+if (Test-Path "$dir\The Secret Garden (cleaned) 2.epub") {throw 'Duplicate output'}
+Save-View batch
+function Find-Button($element) {
+ if ($element -is [Windows.Controls.Button]) {return $element}
+ for ($i=0; $i -lt [Windows.Media.VisualTreeHelper]::GetChildrenCount($element); $i++) {
+  $button=Find-Button ([Windows.Media.VisualTreeHelper]::GetChild($element,$i))
+  if ($button) {return $button}
+ }
+}
+foreach ($index in 0..3) {
+ $list.ScrollIntoView($list.Items[$index])
+ $root.UpdateLayout()
+ $button=Find-Button ($list.ItemContainerGenerator.ContainerFromIndex($index))
+ if (!$button) {throw "Missing button for row $index"}
+ if ($index -in 0,3) {
+  if ($button.Visibility -ne 'Visible' -or $button.Tag -ne $list.Items[$index].Output) {throw 'Wrong folder target'}
+ } elseif ($button.Visibility -ne 'Collapsed') {throw 'Unexpected folder button'}
+}
 $toggle.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
 if ($window.Background.Color.R -lt 200) {throw "Light"}
 Test-Drop $r.Output "No changes found"
+if ($list.Items.Count -or $list.Visibility -ne 'Collapsed' -or $root.FindName('Reveal').Visibility -ne 'Collapsed') {throw 'Stale batch results'}
+$window.Close()
+$window=[MainWindow]::new([string[]]@($broken,$anchors))
+$root=$window.Content
+$window.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.FrameworkElement]::LoadedEvent))
+Wait-Cleanup 'Finished 2 books'
+if ($root.FindName('Detail').Text -ne '1 saved  ·  0 unchanged  ·  1 failed') {throw 'Startup batch'}
 $window.Close()

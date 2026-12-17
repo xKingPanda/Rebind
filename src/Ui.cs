@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -57,7 +58,13 @@ public class MainWindow : Window
   </Button>
   <Grid Grid.Row='1'>
     <Rectangle x:Name='Frame' RadiusX='18' RadiusY='18' Fill='{DynamicResource Surface}' Stroke='{DynamicResource Outline}' StrokeThickness='1.5' StrokeDashArray='4 3'/>
-    <StackPanel VerticalAlignment='Center' Margin='19,12'>
+    <Grid Margin='19,16' VerticalAlignment='Center' x:Name='Panel'>
+      <Grid.RowDefinitions>
+        <RowDefinition Height='Auto'/>
+        <RowDefinition Height='Auto'/>
+        <RowDefinition Height='*'/>
+        <RowDefinition Height='Auto'/>
+      </Grid.RowDefinitions>
       <Canvas x:Name='Art' Width='88' Height='78' HorizontalAlignment='Center' Margin='0,0,0,9'>
         <Ellipse Width='78' Height='76' Canvas.Left='4' Fill='#EBEAFF'/>
         <Path Fill='#B9B3FB' Data='M14,17 L45,10 Q51,9 52,15 L60,55 Q61,61 56,62 L25,69 Q20,70 19,65 L10,24 Q9,18 14,17 Z'/>
@@ -68,17 +75,35 @@ public class MainWindow : Window
         <Ellipse Width='28' Height='28' Canvas.Left='55' Canvas.Top='46' Fill='#5546CF'/>
         <Path x:Name='Glyph' Stroke='White' StrokeThickness='2.3' StrokeLineJoin='Round' StrokeStartLineCap='Round' StrokeEndLineCap='Round' Data='M63,60 H75 M69,54 V66'/>
       </Canvas>
-      <TextBlock x:Name='Heading' Text='Drop a book here' TextAlignment='Center' FontSize='23' FontWeight='SemiBold'/>
-      <TextBlock x:Name='Detail' Text='English and Japanese · EPUB, AZW, AZW3, MOBI' Foreground='{DynamicResource Muted}' TextAlignment='Center' TextWrapping='Wrap' Margin='0,6,0,0'/>
-      <ProgressBar x:Name='Progress' Height='4' Width='190' Margin='0,24,0,8' Visibility='Collapsed' Foreground='#5546CF'/>
-      <StackPanel x:Name='Actions' Orientation='Horizontal' HorizontalAlignment='Center' Margin='0,22,0,0'>
-        <Button x:Name='Reveal' Content='Show in folder' Visibility='Collapsed' Margin='0,0,10,0'/>
-        <Button x:Name='Browse' Content='Choose a book' IsDefault='True'/>
+      <StackPanel Grid.Row='1'>
+        <TextBlock x:Name='Heading' Text='Drop books here' TextAlignment='Center' FontSize='23' FontWeight='SemiBold'/>
+        <TextBlock x:Name='Detail' Text='English and Japanese · EPUB, AZW, AZW3, MOBI' Foreground='{DynamicResource Muted}' TextAlignment='Center' TextWrapping='Wrap' Margin='0,6,0,0' MaxHeight='64' TextTrimming='CharacterEllipsis'/>
+        <ProgressBar x:Name='Progress' Height='4' Width='190' Margin='0,14,0,8' Visibility='Collapsed' Foreground='#5546CF'/>
       </StackPanel>
-    </StackPanel>
+      <ListBox x:Name='Results' Grid.Row='2' Margin='0,12,0,0' Visibility='Collapsed'
+               Background='Transparent' BorderThickness='0' Foreground='{DynamicResource Ink}'
+               HorizontalContentAlignment='Stretch' ScrollViewer.HorizontalScrollBarVisibility='Disabled'>
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <DockPanel Margin='4,5' ToolTip='{Binding FilePath}'>
+              <Button DockPanel.Dock='Right' Content='Show in folder' Padding='10,6' Margin='8,0,0,0'
+                      VerticalAlignment='Center' Tag='{Binding Output}' Visibility='{Binding Action}'/>
+              <StackPanel>
+                <TextBlock Text='{Binding Name}' FontWeight='SemiBold' TextTrimming='CharacterEllipsis'/>
+                <TextBlock Text='{Binding Status}' FontSize='13' TextWrapping='Wrap'/>
+              </StackPanel>
+            </DockPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <StackPanel Grid.Row='3' x:Name='Actions' Orientation='Horizontal' HorizontalAlignment='Center' Margin='0,16,0,0'>
+        <Button x:Name='Reveal' Content='Show in folder' Visibility='Collapsed' Margin='0,0,10,0'/>
+        <Button x:Name='Browse' Content='Choose books' IsDefault='True'/>
+      </StackPanel>
+    </Grid>
   </Grid>
   <StackPanel Grid.Row='2' Margin='2,20,0,0'>
-    <TextBlock HorizontalAlignment='Center' Text='Your original stays untouched.' FontSize='13' Foreground='{DynamicResource Muted}'/>
+    <TextBlock HorizontalAlignment='Center' Text='Your originals stay untouched.' FontSize='13' Foreground='{DynamicResource Muted}'/>
   </StackPanel>
 </Grid>";
 
@@ -89,9 +114,9 @@ public class MainWindow : Window
     bool dark;
     static readonly string ThemeFile = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Rebind", "theme.txt");
     readonly ProgressBar progress;
-    string output;
+    readonly ListBox results;
 
-    public MainWindow(string initialPath)
+    public MainWindow(string[] initialPaths)
     {
         Title = "Rebind";
         Width = 544;
@@ -128,18 +153,17 @@ public class MainWindow : Window
         };
         progress = (ProgressBar)root.FindName("Progress");
         browse.Click += delegate {
-            var dialog = new OpenFileDialog { Title = "Choose a book", Filter = "Ebooks|*.epub;*.azw;*.azw3;*.mobi" };
-            if (dialog.ShowDialog(this) == true) Clean(dialog.FileName);
+            var dialog = new OpenFileDialog { Title = "Choose books", Multiselect = true, Filter = "Ebooks|*.epub;*.azw;*.azw3;*.mobi" };
+            if (dialog.ShowDialog(this) == true) Clean(dialog.FileNames);
         };
-        reveal.Click += delegate {
-            try { Process.Start("explorer.exe", "/select,\"" + output + "\""); }
-            catch { MessageBox.Show(this, output, "Saved EPUB"); }
-        };
+        results = (ListBox)root.FindName("Results");
+        results.AddHandler(Button.ClickEvent, new RoutedEventHandler(ShowOutput));
+        reveal.Click += ShowOutput;
         AllowDrop = true;
         var frame = (System.Windows.Shapes.Rectangle)root.FindName("Frame");
         DragOver += delegate(object sender, DragEventArgs e) {
             bool accepted = e.Data.GetDataPresent(DataFormats.FileDrop);
-            if (accepted) frame.Fill = ColorBrush(dark ? "#39345C" : "#E8E5FF");
+            if (accepted) frame.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "DropHighlight");
             e.Effects = accepted ? DragDropEffects.Copy : DragDropEffects.None;
             e.Handled = true;
         };
@@ -147,10 +171,18 @@ public class MainWindow : Window
         Drop += delegate(object sender, DragEventArgs e) {
             frame.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "Surface");
             var files = e.Data.GetData(DataFormats.FileDrop) as string[];
-            if (files != null && files.Length == 1) Clean(files[0]);
-            else MessageBox.Show(this, "Drop one book at a time.", Title);
+            if (files != null) Clean(files);
         };
-        if (!String.IsNullOrEmpty(initialPath)) Loaded += delegate { Clean(initialPath); };
+        if (initialPaths != null && initialPaths.Length > 0) Loaded += delegate { Clean(initialPaths); };
+    }
+
+    void ShowOutput(object sender, RoutedEventArgs e)
+    {
+        var button = e.OriginalSource as Button;
+        if (button == null || button.Tag == null) return;
+        string output = (string)button.Tag;
+        try { Process.Start("explorer.exe", "/select,\"" + output + "\""); }
+        catch (System.ComponentModel.Win32Exception) { MessageBox.Show(this, output, "Saved EPUB"); }
     }
 
     static Brush ColorBrush(string hex)
@@ -174,6 +206,7 @@ public class MainWindow : Window
         Background = ColorBrush(dark ? "#16161F" : "#FFFFFF");
         Resources["Ink"] = Foreground = ColorBrush(dark ? "#F5F4FF" : "#21223A");
         Resources["Surface"] = ColorBrush(dark ? "#222232" : "#F7F7FF");
+        Resources["DropHighlight"] = ColorBrush(dark ? "#39345C" : "#E8E5FF");
         Resources["Muted"] = ColorBrush(dark ? "#BEBED6" : "#60617A");
         Resources["Outline"] = ColorBrush(dark ? "#8077C2" : "#A9A4E4");
         theme.ToolTip = dark ? "Switch to light mode" : "Switch to dark mode";
@@ -200,36 +233,93 @@ public class MainWindow : Window
         return String.Join("  ·  ", fixes);
     }
 
-    async void Clean(string path)
+    sealed class BookRow
     {
-        if (!AllowDrop) return;
+        public string FilePath { get; private set; }
+        public string Name { get; private set; }
+        public string Output { get; private set; }
+        public string Error { get; private set; }
+        public string Fixes { get; private set; }
+        public Visibility Action { get { return Output == null ? Visibility.Collapsed : Visibility.Visible; } }
+        public string Status
+        {
+            get
+            {
+                if (Error != null) return "Failed · " + Error;
+                return Output == null ? "No changes found" : "Saved · " + Fixes;
+            }
+        }
+
+        public static BookRow CleanFile(string path, string name)
+        {
+            var row = new BookRow { FilePath = path, Name = name };
+            try
+            {
+                var result = Book.Clean(path);
+                if (result.Output == null) return row;
+                row.FilePath = row.Output = result.Output;
+                row.Fixes = Summary(result);
+            }
+            catch (Exception ex) { row.Error = ex.Message; }
+            return row;
+        }
+    }
+
+    async void Clean(string[] files)
+    {
+        if (!AllowDrop || files.Length == 0) return;
+        var paths = files.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        bool batch = paths.Length > 1;
+        int saved = 0, failed = 0;
         AllowDrop = false;
         var actions = (StackPanel)root.FindName("Actions");
         var glyph = (System.Windows.Shapes.Path)root.FindName("Glyph");
+        ((Grid)root.FindName("Panel")).VerticalAlignment = batch ? VerticalAlignment.Stretch : VerticalAlignment.Center;
+        ((Canvas)root.FindName("Art")).Visibility = batch ? Visibility.Collapsed : Visibility.Visible;
+        results.Items.Clear();
+        results.Visibility = batch ? Visibility.Visible : Visibility.Collapsed;
         actions.Visibility = reveal.Visibility = Visibility.Collapsed;
+        reveal.Tag = null;
         progress.Visibility = Visibility.Visible;
-        progress.IsIndeterminate = true;
-        heading.Text = "Cleaning your book";
+        progress.IsIndeterminate = !batch;
+        progress.Maximum = paths.Length;
+        progress.Value = 0;
         glyph.Data = Geometry.Parse("M63,60 H75 M69,54 V66");
-        detail.MaxHeight = 64;
-        detail.TextTrimming = TextTrimming.CharacterEllipsis;
         detail.ToolTip = null;
         try
         {
-            detail.Text = Path.GetFileName(path);
-            var result = await Task.Run(() => Book.Clean(path));
-            output = result.Output;
-            heading.Text = output == null ? "No changes found" : "Your EPUB is ready";
-            detail.Text = output == null ? "No matching issues found. Your file is unchanged."
-                : Path.GetFileName(output) + "\n" + Summary(result);
-            if (output != null) reveal.Visibility = Visibility.Visible;
-            glyph.Data = Geometry.Parse("M63,60 L67,64 L75,56");
-        }
-        catch (Exception ex)
-        {
-            heading.Text = "Couldn’t clean this book";
-            detail.Text = ex.Message;
-            glyph.Data = Geometry.Parse("M69,54 V61 M69,65 V66");
+            for (int i = 0; i < paths.Length; i++)
+            {
+                string path = paths[i];
+                heading.Text = batch ? String.Format("Cleaning book {0} of {1}", i + 1, paths.Length) : "Cleaning your book";
+                string name;
+                try { name = Path.GetFileName(path); }
+                catch (ArgumentException) { name = path; }
+                detail.Text = name;
+                var row = await Task.Run(() => BookRow.CleanFile(path, name));
+                if (row.Output != null) saved++;
+                if (row.Error != null) failed++;
+                progress.Value = i + 1;
+                if (batch) results.Items.Add(row);
+                else if (row.Output != null)
+                {
+                    heading.Text = "Your EPUB is ready";
+                    detail.Text = Path.GetFileName(row.Output) + "\n" + row.Fixes;
+                    reveal.Tag = row.Output;
+                    reveal.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    heading.Text = failed > 0 ? "Couldn’t clean this book" : "No changes found";
+                    detail.Text = row.Error ?? "No matching issues found. Your file is unchanged.";
+                }
+            }
+            if (batch)
+            {
+                heading.Text = "Finished " + paths.Length + " books";
+                detail.Text = String.Format("{0} saved  ·  {1} unchanged  ·  {2} failed", saved, paths.Length - saved - failed, failed);
+            }
+            glyph.Data = Geometry.Parse(failed > 0 ? "M69,54 V61 M69,65 V66" : "M63,60 L67,64 L75,56");
         }
         finally
         {
@@ -237,7 +327,7 @@ public class MainWindow : Window
             progress.IsIndeterminate = false;
             progress.Visibility = Visibility.Collapsed;
             actions.Visibility = Visibility.Visible;
-            browse.Content = "Choose another book";
+            browse.Content = "Choose more books";
             StyleActions();
             AllowDrop = true;
         }

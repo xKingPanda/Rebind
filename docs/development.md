@@ -8,7 +8,13 @@ Use 64-bit Windows and PowerShell 7. Run the following commands in the repositor
 .\tests\rejections.ps1
 ```
 
-The window test creates a sample EPUB with English and Japanese paragraphs. It checks spacing, line breaks, ruby, image bytes, repeated cleanup, theme changes and simulated file drops. The rejection tests cover malformed, encrypted and signed files.
+The window test creates sample EPUBs with English and Japanese paragraphs. It checks spacing, line breaks, ruby, image bytes, repeated cleanup and theme changes. It simulates file drops and startup arguments, including duplicates and a damaged book between valid files. The rejection tests cover malformed, encrypted and signed files.
+
+To start a batch from PowerShell, pass each book as a separate argument.
+
+```powershell
+.\Rebind.exe 'C:\Books\First book.epub' 'C:\Books\Second book.epub'
+```
 
 ## Conversion and library checks
 
