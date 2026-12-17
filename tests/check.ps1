@@ -1,0 +1,48 @@
+$ErrorActionPreference="Stop"
+Add-Type -AssemblyName System.IO.Compression,PresentationFramework,PresentationCore,WindowsBase
+[void][Reflection.Assembly]::LoadFrom((Resolve-Path "$PSScriptRoot\..\Rebind.exe"))
+$dir = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ("Rebind-"+[guid]::NewGuid()))
+$path="$dir\試験.epub"
+$zip=[IO.Compression.ZipArchive]::new([IO.File]::Create($path),1)
+function Add-Page($name,$data) {
+ $stream=$zip.CreateEntry($name,2).Open()
+ $bytes=[Text.Encoding]::UTF8.GetBytes($data)
+ $stream.Write($bytes,0,$bytes.Length)
+ $stream.Dispose()
+}
+Add-Page mimetype 'application/epub+zip'
+Add-Page META-INF/container.xml '<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'
+Add-Page content.opf '<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">urn:test:123</dc:identifier><dc:title>試験</dc:title><dc:language>ja</dc:language><meta property="dcterms:modified">2026-01-01T00:00:00Z</meta></metadata><manifest><item id="picture" href="pixel.png" media-type="image/png"/><item id="a" href="a.xhtml" media-type="application/xhtml+xml"/><item id="b" href="b.xhtml" properties="nav" media-type="application/xhtml+xml"/><item id="c" href="c.css" media-type="text/css"/></manifest><spine page-progression-direction="rtl"><itemref idref="a"/></spine></package>'
+Add-Page b.xhtml '<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>Index</title></head><body><nav epub:type="toc"><ol><li><a href="a.xhtml">One</a></li></ol></nav></body></html>'
+Add-Page c.css 'body{writing-mode:vertical-rl} rt {display:inline;color:blue;} ruby{ruby-position:under;}'
+$imageBytes=[Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+$imageStream=$zip.CreateEntry('pixel.png').Open()
+$imageStream.Write($imageBytes,0,$imageBytes.Length)
+$imageStream.Dispose()
+Add-Page a.xhtml '<!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" lang="ja"><head><title>One</title><link rel="stylesheet" href="c.css"/></head><body><p><img src="pixel.png" alt="山《やま》"/></p><div class="poem"><p>春の空<br/>あおい空</p></div><p>町を歩く<br/>。次の行</p><p>　｜東京《とうきょう》 で 本 を 読む。漢字（かんじ）</p><p><span class="ruby">空<span class="rt">そら</span></span>。<br/><br/><br/>A B</p><pre>水 火</pre><p>高 山《やま》</p><p>彼<a></a>私<a></a>わたし<a></a>は<a></a>宿<a></a>しゅく<a></a>題<a></a>だい<a></a>をする。</p><p>読ん<br/>だ。<a id="safe"></a></p><p>著者 山田<br/>発行所 東京</p><p>秘密（のようなもの）</p><p>星 の 海</p><p>春の風 花の色 空の青</p></body></html>'
+$zip.Dispose()
+$hash=(Get-FileHash $path).Hash
+$r=[Book]::Clean($path)
+$r
+function Read-Page($file,$name) {
+ $archive=[IO.Compression.ZipArchive]::new([IO.File]::OpenRead($file),0)
+ try { $reader=[IO.StreamReader]::new($archive.GetEntry($name).Open());$reader.ReadToEnd();$reader.Dispose() } finally { $archive.Dispose() }
+}
+$html=Read-Page $r.Output a.xhtml
+$archive=[IO.Compression.ZipFile]::OpenRead($r.Output)
+try {
+ $stream=$archive.GetEntry("pixel.png").Open()
+ $buffer=[IO.MemoryStream]::new()
+ $stream.CopyTo($buffer)
+ $stream.Dispose()
+ if([Convert]::ToBase64String($buffer.ToArray()) -cne [Convert]::ToBase64String($imageBytes) -or !$html.Contains('alt="山《やま》"')){throw "Image changed"}
+} finally { $archive.Dispose() }
+if (!$html.Contains('春の空<br />あおい空') -or !$html.Contains('町を歩く。次の行')) {throw 'Line break handling'}
+if ($html -notlike '*高<ruby>山<rt>やま</rt></ruby>*' -or $html -notlike '*　<ruby>東京<rt>とうきょう</rt></ruby>で本を読む。<ruby>漢字<rt>かんじ</rt></ruby>*' -or $html -notlike '*<pre>水 火</pre>*' -or $html -notlike '*A B*' -or $html -notlike '*<rt class="rt">そら</rt>*' -or $html -like '*<br /><br /><br />*') {throw "Markup"}
+if ($html -notlike '*<ruby>私<rt>わたし</rt></ruby>は<ruby>宿<rt>しゅく</rt></ruby><ruby>題<rt>だい</rt></ruby>をする。*' -or $html -notlike '*読んだ。<a id="safe"*') {throw "Inline readings"}
+if ($html -notlike '*著者 山田<br />発行所 東京*' -or $html -notlike '*秘密（のようなもの）*' -or $html -notlike '*星 の 海*' -or $html -notlike '*春の風 花の色 空の青*') {throw "Intentional layout or notes changed"}
+if ((Read-Page $r.Output c.css) -ne 'body{writing-mode:vertical-rl} rt {color:blue;} ruby{}' -or [io.file]::ReadAllBytes($r.Output)[8] -ne 0) {throw "Packaging"}
+if ([Book]::Clean($r.Output).Output) {throw "Repeat"}
+$second=[Book]::Clean($path)
+if ($second.Output -eq $r.Output -or (Read-Page $second.Output a.xhtml) -notlike '*<ruby>漢字<rt>かんじ</rt></ruby>*' -or $hash -ne (Get-FileHash $path).Hash) {throw "Safety"}
+"PASS $dir"

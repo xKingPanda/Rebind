@@ -1,0 +1,11 @@
+*.exe
+*.pdb
+*.tmp
+*.epub
+*.azw*
+*.mobi
+*.kfx
+*.pdf
+.vs/
+bin/
+obj/
