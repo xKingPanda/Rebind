@@ -69,7 +69,7 @@ public class MainWindow : Window
         <Path x:Name='Glyph' Stroke='White' StrokeThickness='2.3' StrokeLineJoin='Round' StrokeStartLineCap='Round' StrokeEndLineCap='Round' Data='M63,60 H75 M69,54 V66'/>
       </Canvas>
       <TextBlock x:Name='Heading' Text='Drop a book here' TextAlignment='Center' FontSize='23' FontWeight='SemiBold'/>
-      <TextBlock x:Name='Detail' Text='EPUB, AZW, AZW3 or MOBI' Foreground='{DynamicResource Muted}' TextAlignment='Center' TextWrapping='Wrap' Margin='0,6,0,0'/>
+      <TextBlock x:Name='Detail' Text='English and Japanese · EPUB, AZW, AZW3, MOBI' Foreground='{DynamicResource Muted}' TextAlignment='Center' TextWrapping='Wrap' Margin='0,6,0,0'/>
       <ProgressBar x:Name='Progress' Height='4' Width='190' Margin='0,24,0,8' Visibility='Collapsed' Foreground='#5546CF'/>
       <StackPanel x:Name='Actions' Orientation='Horizontal' HorizontalAlignment='Center' Margin='0,22,0,0'>
         <Button x:Name='Reveal' Content='Show in folder' Visibility='Collapsed' Margin='0,0,10,0'/>
@@ -78,7 +78,7 @@ public class MainWindow : Window
     </StackPanel>
   </Grid>
   <StackPanel Grid.Row='2' Margin='2,20,0,0'>
-    <TextBlock HorizontalAlignment='Center' Text='Cleaned copies appear beside the original.' FontSize='13' Foreground='{DynamicResource Muted}'/>
+    <TextBlock HorizontalAlignment='Center' Text='Your original stays untouched.' FontSize='13' Foreground='{DynamicResource Muted}'/>
   </StackPanel>
 </Grid>";
 
@@ -191,6 +191,15 @@ public class MainWindow : Window
         browse.Foreground = secondary ? Foreground : Brushes.White;
     }
 
+    static string Summary(Result result)
+    {
+        if (result.Spacing == 0 && result.Readings == 0) return "Converted to EPUB";
+        var fixes = new System.Collections.Generic.List<string>();
+        if (result.Spacing > 0) fixes.Add(result.Spacing + (result.Spacing == 1 ? " spacing fix" : " spacing fixes"));
+        if (result.Readings > 0) fixes.Add(result.Readings + (result.Readings == 1 ? " furigana fix" : " furigana fixes"));
+        return String.Join("  ·  ", fixes);
+    }
+
     async void Clean(string path)
     {
         if (!AllowDrop) return;
@@ -211,8 +220,8 @@ public class MainWindow : Window
             var result = await Task.Run(() => Book.Clean(path));
             output = result.Output;
             heading.Text = output == null ? "No changes found" : "Your EPUB is ready";
-            detail.Text = output == null ? "No fixes matched this book. No copy was made."
-                : Path.GetFileName(output) + "\nFurigana fixes: " + result.Readings + "    Spacing fixes: " + result.Spacing;
+            detail.Text = output == null ? "No matching issues found. Your file is unchanged."
+                : Path.GetFileName(output) + "\n" + Summary(result);
             if (output != null) reveal.Visibility = Visibility.Visible;
             glyph.Data = Geometry.Parse("M63,60 L67,64 L75,56");
         }

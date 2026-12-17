@@ -1,7 +1,8 @@
 param([Parameter(Mandatory)][string]$Folder,[switch]$Convert)
 $ErrorActionPreference='Stop'
 $failed=0
-$books=Get-ChildItem -LiteralPath $Folder -Filter *.epub -File | Where-Object { $_.Name -match '[一-鿿ぁ-んァ-ヺ]' -and $_.Name -notmatch '\(cleaned\)' }
+$books=Get-ChildItem -LiteralPath $Folder -Filter *.epub -File | Where-Object { $_.Name -notmatch '\(cleaned\)' }
+if (!$books) {throw 'No original EPUBs found'}
 $dir=New-Item -ItemType Directory -Path (Join-Path $env:TEMP ("Rebind-Check-"+[guid]::NewGuid()))
 function Read-Data($entry){
  $reader=[io.streamreader]::new($entry.Open())

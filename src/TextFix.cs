@@ -21,7 +21,7 @@ static class TextFix
         return Inline.Replace(style, "");
     }
     static readonly HashSet<string> Protected = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        { "style", "script", "textarea", "pre", "code", "kbd", "samp", "svg", "math", "nav", "rt", "rp", "rb", "rtc" };
+        { "style", "script", "address", "textarea", "pre", "code", "kbd", "samp", "svg", "math", "nav", "rt", "rp", "rb", "rtc" };
 
     static readonly Regex AfterRuby = new Regex(@"^[ \t\r\n\u00a0]+(?=[" + Japanese + @"、。！？）」』])");
     static readonly Regex BeforeRuby = new Regex(@"(?<=[" + Japanese + @"「『（])[ \t\r\n\u00a0]+$");
@@ -29,10 +29,21 @@ static class TextFix
     public static void Apply(XDocument doc, ReadingIndex readings, Result result)
     {
         XElement body = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "body");
-        if (body != null) Visit(body, readings, result);
+        if (body != null) Visit(body, readings, result, Language(doc.Root, ""), false);
     }
 
-    static void Visit(XElement element, ReadingIndex readings, Result result, int depth = 0)
+    static string Language(XElement element, string inherited)
+    {
+        string value = (string)element.Attribute(XNamespace.Xml + "lang") ?? (string)element.Attribute("lang");
+        return value == null ? inherited : value.Split('-')[0].ToLowerInvariant();
+    }
+
+    static readonly Regex EnglishSpace = new Regex(@"(?<=[A-Za-z0-9])(?<extra> +)(?=[,;:!?]|\.(?![.0-9]))|(?<=[A-Za-z0-9,.!?'”’]) {2,}(?=[A-Za-z0-9“‘])");
+    static readonly Regex LatinWord = new Regex("[A-Za-z]{2,}");
+    static readonly Regex EnglishContinuation = new Regex(@"^[ \t\r\n]*[a-z]");
+    static readonly Regex EnglishEnd = new Regex(@"[A-Za-z](?:[A-Za-z\u00ad-]| *,)[ \t\r\n]*\z");
+
+    static void Visit(XElement element, ReadingIndex readings, Result result, string language, bool prose, int depth = 0)
     {
         if (depth > 256) throw new System.IO.InvalidDataException("This chapter has too many nested elements.");
         string name = element.Name.LocalName;
@@ -47,14 +58,26 @@ static class TextFix
             return;
         }
 
+        language = Language(element, language);
+        if (name == "p") prose = true;
+        bool english = prose && (language == "en" || language == "");
         readings.Restore(element, result);
         if (name == "p")
         {
             foreach (var br in element.Elements(element.Name.Namespace + "br").Where(b => !b.HasAttributes).ToArray())
             {
-                if (!IsBrokenLine(br)) continue;
-                var next = (XText)br.NextNode;
-                ((XText)br.PreviousNode).Value += next.Value;
+                var left = br.PreviousNode as XText;
+                var next = br.NextNode as XText;
+                if (left == null || next == null || left is XCData || next is XCData) continue;
+                if (IsBrokenLine(left, next)) left.Value += next.Value;
+                else if (english && EnglishEnd.IsMatch(left.Value) && EnglishContinuation.IsMatch(next.Value)
+                    && (left.Value.Contains(" ") || next.Value.Contains(" ") || left.Value.EndsWith("-", StringComparison.Ordinal)))
+                {
+                    string line = left.Value.TrimEnd(' ', '\r', '\n', '\t');
+                    string separator = line.EndsWith("-", StringComparison.Ordinal) || line.EndsWith("\u00ad", StringComparison.Ordinal) ? "" : " ";
+                    left.Value = line + separator + next.Value.TrimStart(' ', '\r', '\n', '\t');
+                }
+                else continue;
                 next.Remove();
                 br.Remove();
                 result.Spacing++;
@@ -84,8 +107,16 @@ static class TextFix
                 }
             }
             breaks = blanks = 0;
-            if (child != null) Visit(child, readings, result, depth + 1);
-            else if (text != null && !(text is XCData)) FixText(text, readings, result);
+            if (child != null) Visit(child, readings, result, language, prose, depth + 1);
+            else if (text != null && !(text is XCData))
+            {
+                if (english && LatinWord.IsMatch(text.Value))
+                    text.Value = EnglishSpace.Replace(text.Value, m => {
+                        result.Spacing++;
+                        return m.Groups["extra"].Success ? "" : " ";
+                    });
+                FixText(text, readings, result);
+            }
         }
         foreach (XElement ruby in element.Elements(element.Name.Namespace + "ruby"))
         {
@@ -95,11 +126,8 @@ static class TextFix
         }
     }
 
-    static bool IsBrokenLine(XElement br)
+    static bool IsBrokenLine(XText left, XText right)
     {
-        var left = br.PreviousNode as XText;
-        var right = br.NextNode as XText;
-        if (left == null || right == null || left is XCData || right is XCData) return false;
         return Regex.IsMatch(left.Value, "[" + Japanese + @"]\z") &&
                Regex.IsMatch(right.Value, @"^[ぁ-ゖ、。]");
     }

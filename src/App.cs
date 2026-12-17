@@ -4,9 +4,9 @@ using System.Reflection;
 
 [assembly: AssemblyTitle("Rebind")]
 [assembly: AssemblyProduct("Rebind")]
-[assembly: AssemblyDescription("Japanese EPUB text and furigana cleanup")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyDescription("English and Japanese ebook cleanup")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 static class App
 {

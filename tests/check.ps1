@@ -19,7 +19,7 @@ $imageBytes=[Convert]::FromBase64String('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC
 $imageStream=$zip.CreateEntry('pixel.png').Open()
 $imageStream.Write($imageBytes,0,$imageBytes.Length)
 $imageStream.Dispose()
-Add-Page a.xhtml '<!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" lang="ja"><head><title>One</title><link rel="stylesheet" href="c.css"/></head><body><p><img src="pixel.png" alt="山《やま》"/></p><div class="poem"><p>春の空<br/>あおい空</p></div><p>町を歩く<br/>。次の行</p><p>　｜東京《とうきょう》 で 本 を 読む。漢字（かんじ）</p><p><span class="ruby">空<span class="rt">そら</span></span>。<br/><br/><br/>A B</p><pre>水 火</pre><p>高 山《やま》</p><p>彼<a></a>私<a></a>わたし<a></a>は<a></a>宿<a></a>しゅく<a></a>題<a></a>だい<a></a>をする。</p><p>読ん<br/>だ。<a id="safe"></a></p><p>著者 山田<br/>発行所 東京</p><p>秘密（のようなもの）</p><p>星 の 海</p><p>春の風 花の色 空の青</p></body></html>'
+Add-Page a.xhtml '<!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml" lang="ja"><head><title>One</title><link rel="stylesheet" href="c.css"/></head><body><section xml:lang="en"><p>She   opened the door ,<br/>  then  stepped inside .</p><p>First line.<br/>Second line.</p><p class="verse">one line<br/>another  line</p><address>One  Road<br/>north side</address><p>Keep&#160;these <em>two   words</em> together.</p><p lang="fr">Bonjour !</p><p>He was well-<br/>known.</p><p>Version  2.1 and 3.14.</p></section><p><img src="pixel.png" alt="山《やま》"/></p><div class="poem"><p>春の空<br/>あおい空</p></div><p>町を歩く<br/>。次の行</p><p>　｜東京《とうきょう》 で 本 を 読む。漢字（かんじ）</p><p><span class="ruby">空<span class="rt">そら</span></span>。<br/><br/><br/>A B</p><pre>水 火</pre><p>高 山《やま》</p><p>彼<a></a>私<a></a>わたし<a></a>は<a></a>宿<a></a>しゅく<a></a>題<a></a>だい<a></a>をする。</p><p>読ん<br/>だ。<a id="safe"></a></p><p>著者 山田<br/>発行所 東京</p><p>秘密（のようなもの）</p><p>星 の 海</p><p>春の風 花の色 空の青</p></body></html>'
 $zip.Dispose()
 $hash=(Get-FileHash $path).Hash
 $r=[Book]::Clean($path)
@@ -37,6 +37,9 @@ try {
  $stream.Dispose()
  if([Convert]::ToBase64String($buffer.ToArray()) -cne [Convert]::ToBase64String($imageBytes) -or !$html.Contains('alt="山《やま》"')){throw "Image changed"}
 } finally { $archive.Dispose() }
+foreach ($expected in 'She opened the door, then stepped inside.', 'First line.<br />Second line.', 'one line<br />another  line', 'One  Road<br />north side', 'Bonjour !', 'He was well-known.', 'Version 2.1 and 3.14.', "Keep`u{a0}these <em>two words</em> together.") {
+ if (!$html.Contains($expected)) { throw "English prose check failed for $expected" }
+}
 if (!$html.Contains('春の空<br />あおい空') -or !$html.Contains('町を歩く。次の行')) {throw 'Line break handling'}
 if ($html -notlike '*高<ruby>山<rt>やま</rt></ruby>*' -or $html -notlike '*　<ruby>東京<rt>とうきょう</rt></ruby>で本を読む。<ruby>漢字<rt>かんじ</rt></ruby>*' -or $html -notlike '*<pre>水 火</pre>*' -or $html -notlike '*A B*' -or $html -notlike '*<rt class="rt">そら</rt>*' -or $html -like '*<br /><br /><br />*') {throw "Markup"}
 if ($html -notlike '*<ruby>私<rt>わたし</rt></ruby>は<ruby>宿<rt>しゅく</rt></ruby><ruby>題<rt>だい</rt></ruby>をする。*' -or $html -notlike '*読んだ。<a id="safe"*') {throw "Inline readings"}
