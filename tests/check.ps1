@@ -1,7 +1,7 @@
 $ErrorActionPreference="Stop"
 Add-Type -AssemblyName System.IO.Compression,PresentationFramework,PresentationCore,WindowsBase
 [void][Reflection.Assembly]::LoadFrom((Resolve-Path "$PSScriptRoot\..\Rebind.exe"))
-$dir = New-Item -ItemType Directory -Path (Join-Path $env:TEMP ("Rebind-"+[guid]::NewGuid()))
+$dir = (New-Item -ItemType Directory -Path (Join-Path $env:TEMP ("Rebind-"+[guid]::NewGuid()))).FullName
 $path="$dir\試験.epub"
 $zip=[IO.Compression.ZipArchive]::new([IO.File]::Create($path),1)
 function Add-Page($name,$data) {

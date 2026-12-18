@@ -2,15 +2,22 @@
 
 For Microsoft Store packaging, follow the [Store submission guide](../store/README.md).
 
-Use 64-bit Windows and PowerShell 7. Run the following commands in the repository root. The build uses the .NET Framework compiler and writes Rebind.exe to the project folder.
+## Windows tests
+
+[GitHub Actions](https://github.com/xKingPanda/Rebind/actions/workflows/windows.yml) builds and tests Rebind on every pull request and push to main. To reproduce the run, use PowerShell 7 in a fresh checkout on 64-bit Windows. The .NET Framework compiler writes Rebind.exe to the project folder.
 
 ```powershell
 .\src\build.cmd
-.\tests\window.ps1
-.\tests\rejections.ps1
+Copy-Item -LiteralPath .\store\Sample.epub -Destination .\tests\Sample.epub -ErrorAction Stop
+pwsh -NoProfile -STA -File .\tests\window.ps1
+pwsh -NoProfile -STA -File .\tests\rejections.ps1
 ```
 
-The window test creates sample EPUBs with English and Japanese paragraphs. It checks spacing, line breaks, ruby, image bytes, repeated cleanup and theme changes. It simulates file drops and startup arguments, including duplicates and a damaged book between valid files. The rejection tests cover malformed, encrypted and signed files.
+Look for `PASS reviewer sample` in the window test log. This confirms the public sample gained furigana, the original stayed intact and a second pass produced no extra copy. A missing sample fails the staging step on GitHub.
+
+The window test also creates EPUBs with English and Japanese paragraphs. It checks spacing, line breaks, ruby, image bytes, repeated cleanup and theme changes. It simulates file drops and startup arguments, including duplicates and a damaged book between valid files. The rejection tests cover malformed, encrypted and signed files.
+
+Run Calibre conversions and private library checks locally. For a release, also [test the installed Store app](../store/README.md#check-the-live-release) to verify Start menu activation, File Explorer selection and theme persistence across launches.
 
 To start a batch from PowerShell, pass each book as a separate argument.
 
