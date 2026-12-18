@@ -34,7 +34,7 @@ public static class Book
         {
             if (kindle) ConvertBook(path, converted);
             using (var file = File.OpenRead(kindle ? converted : path))
-            using (var input = new ZipArchive(file, ZipArchiveMode.Read))
+            using (var input = OpenBook(file))
             {
                 Verify(input);
                 var readings = new ReadingIndex();
@@ -79,7 +79,7 @@ public static class Book
             if (result.Chapters == 0) throw new InvalidDataException("No readable HTML chapters found. Try a reflowable EPUB.");
             if (!kindle && result.Readings + result.Spacing == 0) return result;
             using (var file = File.OpenRead(stage))
-            using (var check = new ZipArchive(file, ZipArchiveMode.Read)) Verify(check);
+            using (var check = OpenBook(file)) Verify(check);
             string stem = Path.Combine(folder, Path.GetFileNameWithoutExtension(path) + " (cleaned)");
             for (int n = 1; ; n++)
             {
@@ -109,6 +109,24 @@ public static class Book
         }
     }
 
+    static ZipArchive OpenBook(Stream file)
+    {
+        try { return new ZipArchive(file, ZipArchiveMode.Read); }
+        catch (InvalidDataException ex)
+        {
+            throw new InvalidDataException("This EPUB is damaged. Try a fresh copy.", ex);
+        }
+    }
+
+    static XDocument Metadata(ZipArchiveEntry entry)
+    {
+        try { return Parse(Read(entry)); }
+        catch (XmlException ex)
+        {
+            throw new InvalidDataException("This EPUB has damaged metadata. Try a fresh copy.", ex);
+        }
+    }
+
     static void Verify(ZipArchive zip)
     {
         if (zip.Entries.Count > 50000 || zip.Entries.Sum(e => (decimal)e.Length) > 2147483648m)
@@ -124,7 +142,10 @@ public static class Book
             throw new InvalidDataException("Editing would invalidate the book's digital signature.");
         if (names.Contains("META-INF/encryption.xml"))
         {
-            var rules = Parse(Read(zip.GetEntry("META-INF/encryption.xml")));
+            var rules = Metadata(zip.GetEntry("META-INF/encryption.xml"));
+            if (rules.Descendants().Any(e => e.Name.LocalName == "EncryptedData" &&
+                !e.Elements().Any(method => method.Name.LocalName == "EncryptionMethod")))
+                throw new InvalidDataException("Unknown encryption method. Choose a DRM-free copy.");
             foreach (var method in rules.Descendants().Where(x => x.Name.LocalName == "EncryptionMethod"))
             {
                 string value = (string)method.Attribute("Algorithm");
@@ -133,10 +154,12 @@ public static class Book
             }
         }
         if (!names.Contains("META-INF/container.xml")) throw new InvalidDataException("This file is missing the EPUB container.");
-        var container = Parse(Read(zip.GetEntry("META-INF/container.xml")));
+        var container = Metadata(zip.GetEntry("META-INF/container.xml"));
         var package = container.Descendants().FirstOrDefault(x => x.Name.LocalName == "rootfile");
         if (package == null || !names.Contains((string)package.Attribute("full-path")))
             throw new InvalidDataException("This EPUB is missing its package file.");
+        if (Metadata(zip.GetEntry((string)package.Attribute("full-path"))).Root.Name.LocalName != "package")
+            throw new InvalidDataException("This EPUB has an invalid package file. Try a fresh copy.");
     }
 
     static void CopyResource(Stream source, Stream dest, long remaining, byte[] buffer)

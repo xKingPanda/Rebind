@@ -9,8 +9,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/xKingPanda/Rebind/releases/latest/download/Rebind.exe"><img src="docs/download.svg" width="268" height="52" alt="Download Rebind.exe for Windows"></a><br>
-  <sub>Windows 10 or 11 · 64-bit · .NET Framework 4.8 · No installer</sub>
+  <a href="https://apps.microsoft.com/detail/9MZ84BWPNXCL"><img src="https://get.microsoft.com/images/en-us%20dark.svg" width="161" height="44" alt="Get Rebind from the Microsoft Store"></a><br>
+  <sub>Free · Windows 10 or 11 · 64-bit · .NET Framework 4.8</sub>
+</p>
+
+<p align="center">
+  <a href="https://github.com/xKingPanda/Rebind/releases/latest/download/Rebind.exe">Download portable Rebind.exe</a> (unsigned)<br>
+  <sub>Windows SmartScreen may show a warning for the portable version.</sub>
 </p>
 
 <p align="center">
@@ -28,7 +33,7 @@
 
 ## Clean your first book
 
-1. Open **[Rebind.exe](https://github.com/xKingPanda/Rebind/releases/latest/download/Rebind.exe)**. The portable download is unsigned, so Windows SmartScreen may show an unrecognized app warning.
+1. Open **Rebind** from the Start menu or run the portable **Rebind.exe**.
 2. Drop your EPUBs onto the window or select **Choose books**.
 3. Select **Show in folder** to find the cleaned copy beside the original. For example, `Novel.epub` becomes `Novel (cleaned).epub`.
 

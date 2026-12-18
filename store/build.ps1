@@ -1,0 +1,53 @@
+#requires -Version 7.4
+param(
+    [switch]$Store,
+    [string]$MakeAppx = "$PSScriptRoot\..\bin\sdk\bin\10.0.26100.0\x64\makeappx.exe"
+)
+
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+$MakeAppx = (Resolve-Path -LiteralPath $MakeAppx).Path
+$manifest = [xml](Get-Content -Raw "$PSScriptRoot\AppxManifest.xml")
+$identity = $manifest.Package.Identity
+$label = 'Store'
+if (!$Store) {
+    $identity.Name = 'Rebind.LocalTest'
+    $identity.Publisher = 'CN=Rebind Local Test'
+    $manifest.Package.Properties.PublisherDisplayName = 'Local Test'
+    $label = 'PREVIEW-DO-NOT-UPLOAD'
+}
+$work = (New-Item -ItemType Directory -Path "$root\bin\store\$([guid]::NewGuid())").FullName
+$payload = (New-Item -ItemType Directory -Path "$work\payload").FullName
+Copy-Item "$root\src" $work -Recurse
+& "$work\src\build.cmd"
+if ($LASTEXITCODE) { throw 'Rebind compilation failed.' }
+$version = [version](Get-Item "$work\Rebind.exe").VersionInfo.FileVersion
+if ($version.Revision -ne 0) { throw 'The Store reserves the fourth version number. Set it to zero.' }
+$identity.Version = $version.ToString()
+$manifest.Save("$payload\AppxManifest.xml")
+Copy-Item "$work\Rebind.exe" $payload
+New-Item -ItemType Directory "$payload\Assets" | Out-Null
+foreach ($logo in 'Square44x44Logo','Square150x150Logo','StoreLogo') {
+    Copy-Item "$PSScriptRoot\Assets\$logo.png" "$payload\Assets"
+}
+
+$package = "$work\candidate.msix"
+& $MakeAppx pack /d $payload /p $package /h SHA256
+if ($LASTEXITCODE) { throw 'MSIX packaging failed.' }
+& $MakeAppx unpack /p $package /d "$work\unpacked"
+if ($LASTEXITCODE) { throw 'MSIX extraction failed.' }
+foreach ($file in Get-ChildItem $payload -Recurse -File) {
+    $relative = [IO.Path]::GetRelativePath($payload, $file.FullName)
+    if ((Get-FileHash $file.FullName).Hash -ne (Get-FileHash "$work\unpacked\$relative").Hash) {
+        throw "Package content mismatch for $relative"
+    }
+}
+Copy-Item "$root\tests" "$work\unpacked" -Recurse
+Copy-Item "$PSScriptRoot\Sample.epub" "$work\unpacked\tests"
+foreach ($test in 'window','rejections') {
+    & "$PSHOME\pwsh.exe" -NoProfile -STA -File "$work\unpacked\tests\$test.ps1"
+    if ($LASTEXITCODE) { throw "$test failed on the packaged executable." }
+}
+$verified = "$work\Rebind-$version-x64-$label.msix"
+Move-Item -LiteralPath $package -Destination $verified
+Write-Host "Verified $verified"

@@ -19,14 +19,20 @@ function Save-View($name) {
  $png.Save($stream)
  $stream.Dispose()
 }
-function Test-Drop($file,$expected) {
+function Test-Drop($file,$expected,[switch]$StopEarly) {
  $data=[Windows.DataObject]::new()
  $data.SetData([Windows.DataFormats]::FileDrop,[string[]]@($file))
  $event=[Windows.DragEventArgs].GetConstructors(52)[0].Invoke(@($data,[Windows.DragDropKeyStates]::None,[Windows.DragDropEffects]::Copy,$window,[Windows.Point]::new(0,0)))
  $event.RoutedEvent=[Windows.DragDrop]::DropEvent
  [Threading.SynchronizationContext]::SetSynchronizationContext([Windows.Threading.DispatcherSynchronizationContext]::new($window.Dispatcher))
  $window.RaiseEvent($event)
+ if ($StopEarly) {
+  $stop=$root.FindName('StopBatch')
+  if ($stop.Visibility -ne 'Visible' -or !$stop.IsEnabled) {throw 'Cannot stop batch'}
+  $stop.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+ }
  Wait-Cleanup $expected
+ if ($root.FindName('StopBatch').Visibility -ne 'Collapsed') {throw 'Stop button left visible'}
 }
 function Wait-Cleanup($expected) {
  $end=[datetime]::Now.AddSeconds(10)
@@ -39,11 +45,24 @@ function Wait-Cleanup($expected) {
  if (!$window.AllowDrop -or $title -notlike $expected) {throw "Unexpected window state"}
 }
 Save-View home
+if (![Windows.Input.ApplicationCommands]::Open.CanExecute($null,$window)) {throw 'Open shortcut unavailable'}
 $toggle=$root.FindName("Theme")
 $toggle.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
 if ($window.Background.Color.R -gt 50) {throw "Theme"}
 Save-View dark
+if (Test-Path "$PSScriptRoot\Sample.epub") {
+ Copy-Item "$PSScriptRoot\Sample.epub" $dir
+ Test-Drop "$dir\Sample.epub" 'Your EPUB is ready'
+ $copy="$dir\Sample (cleaned).epub"
+ if ($root.FindName('Reveal').Tag -ne $copy -or (Read-Page $copy page.xhtml) -notlike '*<ruby>東京<rt>とうきょう</rt></ruby>*') {throw 'Reviewer sample output'}
+ if ((Get-FileHash "$dir\Sample.epub").Hash -ne (Get-FileHash "$PSScriptRoot\Sample.epub").Hash) {throw 'Reviewer sample changed'}
+ Test-Drop $copy 'No changes found'
+ if (Test-Path "$dir\Sample (cleaned) (cleaned).epub") {throw 'Sample second pass'}
+ 'PASS reviewer sample'
+}
 Test-Drop "$dir\bad.txt" "Couldn*"
+Test-Drop "$dir\missing.epub" "Couldn*"
+if ($root.FindName('Detail').Text -notlike '*Choose it again*') {throw 'Missing file guidance'}
 Test-Drop $path "Your EPUB is ready"
 Save-View done
 $first="$dir\The Secret Garden.epub"
@@ -57,6 +76,7 @@ Test-Drop $files 'Finished 4 books'
 $list=$root.FindName('Results')
 if ($root.FindName('Detail').Text -ne '2 saved  ·  1 unchanged  ·  1 failed' -or $list.Items.Count -ne 4) {throw 'Batch totals'}
 if ($list.Items[1].Status -notlike 'Failed*' -or $list.Items[2].Status -ne 'No changes found') {throw 'Batch statuses'}
+if ($list.Items[1].Status -notlike '*damaged*' -or $list.Items[0].AccessibleName -notlike '*Secret Garden*Saved*') {throw 'Result descriptions'}
 foreach ($i in 0,3) {
  $expected=$files[$i] -replace '\.epub$',' (cleaned).epub'
  if ($list.Items[$i].Output -ne $expected -or (Read-Page $expected a.xhtml) -cne $html) {throw 'Batch output'}
@@ -82,6 +102,8 @@ foreach ($index in 0..3) {
 }
 $toggle.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
 if ($window.Background.Color.R -lt 200) {throw "Light"}
+Test-Drop @($broken,$first,$last) 'Stopped after 1 of 3 books' -StopEarly
+if ($list.Items.Count -ne 1 -or $root.FindName('Detail').Text -ne '0 saved  ·  0 unchanged  ·  1 failed' -or (Test-Path "$dir\The Secret Garden (cleaned) 2.epub")) {throw 'Unexpected work after stop'}
 Test-Drop $r.Output "No changes found"
 if ($list.Items.Count -or $list.Visibility -ne 'Collapsed' -or $root.FindName('Reveal').Visibility -ne 'Collapsed') {throw 'Stale batch results'}
 $window.Close()

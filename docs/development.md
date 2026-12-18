@@ -1,5 +1,7 @@
 # Building Rebind
 
+For Microsoft Store packaging, follow the [Store submission guide](../store/README.md).
+
 Use 64-bit Windows and PowerShell 7. Run the following commands in the repository root. The build uses the .NET Framework compiler and writes Rebind.exe to the project folder.
 
 ```powershell

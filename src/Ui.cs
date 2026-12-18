@@ -26,12 +26,17 @@ public class MainWindow : Window
       <Setter Property='Template'>
         <Setter.Value>
           <ControlTemplate TargetType='Button'>
-            <Border Background='{TemplateBinding Background}' Padding='{TemplateBinding Padding}' CornerRadius='9'>
-              <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>
-            </Border>
+            <Grid>
+              <Border Background='{TemplateBinding Background}' Padding='{TemplateBinding Padding}' CornerRadius='9'>
+                <ContentPresenter HorizontalAlignment='Center' VerticalAlignment='Center'/>
+              </Border>
+              <Border x:Name='FocusRing' Margin='-3' BorderBrush='{DynamicResource Ink}' BorderThickness='2'
+                      CornerRadius='12' Visibility='Hidden' IsHitTestVisible='False'/>
+            </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property='IsMouseOver' Value='True'><Setter Property='Opacity' Value='.83'/></Trigger>
               <Trigger Property='IsPressed' Value='True'><Setter Property='Opacity' Value='.67'/></Trigger>
+              <Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='FocusRing' Property='Visibility' Value='Visible'/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -77,20 +82,49 @@ public class MainWindow : Window
       </Canvas>
       <StackPanel Grid.Row='1'>
         <TextBlock x:Name='Heading' Text='Drop books here' TextAlignment='Center' FontSize='23' FontWeight='SemiBold'/>
-        <TextBlock x:Name='Detail' Text='English and Japanese · EPUB, AZW, AZW3, MOBI' Foreground='{DynamicResource Muted}' TextAlignment='Center' TextWrapping='Wrap' Margin='0,6,0,0' MaxHeight='64' TextTrimming='CharacterEllipsis'/>
-        <ProgressBar x:Name='Progress' Height='4' Width='190' Margin='0,14,0,8' Visibility='Collapsed' Foreground='#5546CF'/>
+        <TextBlock x:Name='Detail' Text='Clean up English and Japanese EPUBs.&#10;AZW, AZW3 and MOBI require Calibre.' Foreground='{DynamicResource Muted}' TextAlignment='Center' TextWrapping='Wrap' Margin='0,6,0,0' MaxHeight='64' TextTrimming='CharacterEllipsis'/>
+        <ProgressBar x:Name='Progress' AutomationProperties.Name='Books processed' Height='4' Width='190' Margin='0,14,0,8' Visibility='Collapsed' Foreground='#5546CF'/>
       </StackPanel>
       <ListBox x:Name='Results' Grid.Row='2' Margin='0,12,0,0' Visibility='Collapsed'
                Background='Transparent' BorderThickness='0' Foreground='{DynamicResource Ink}'
-               HorizontalContentAlignment='Stretch' ScrollViewer.HorizontalScrollBarVisibility='Disabled'>
+               AutomationProperties.Name='Book results' HorizontalContentAlignment='Stretch' ScrollViewer.HorizontalScrollBarVisibility='Disabled'>
+        <ListBox.ItemContainerStyle>
+          <Style TargetType='ListBoxItem'>
+            <Setter Property='AutomationProperties.Name' Value='{Binding AccessibleName}'/>
+            <Setter Property='HorizontalContentAlignment' Value='Stretch'/>
+            <Setter Property='Template'>
+              <Setter.Value>
+                <ControlTemplate TargetType='ListBoxItem'>
+                  <Border x:Name='Row' CornerRadius='8' Background='Transparent' BorderThickness='1' Padding='3,1'>
+                    <ContentPresenter/>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property='IsSelected' Value='True'><Setter TargetName='Row' Property='Background' Value='{DynamicResource DropHighlight}'/></Trigger>
+                    <Trigger Property='IsKeyboardFocused' Value='True'><Setter TargetName='Row' Property='BorderBrush' Value='{DynamicResource Ink}'/></Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </Setter.Value>
+            </Setter>
+          </Style>
+        </ListBox.ItemContainerStyle>
         <ListBox.ItemTemplate>
           <DataTemplate>
             <DockPanel Margin='4,5' ToolTip='{Binding FilePath}'>
               <Button DockPanel.Dock='Right' Content='Show in folder' Padding='10,6' Margin='8,0,0,0'
-                      VerticalAlignment='Center' Tag='{Binding Output}' Visibility='{Binding Action}'/>
+                      AutomationProperties.Name='{Binding RevealName}' VerticalAlignment='Center' Tag='{Binding Output}' Visibility='{Binding Action}'/>
               <StackPanel>
                 <TextBlock Text='{Binding Name}' FontWeight='SemiBold' TextTrimming='CharacterEllipsis'/>
-                <TextBlock Text='{Binding Status}' FontSize='13' TextWrapping='Wrap'/>
+                <TextBlock Text='{Binding Status}' FontSize='13' TextWrapping='Wrap'>
+                  <TextBlock.Style>
+                    <Style TargetType='TextBlock'>
+                      <Setter Property='Foreground' Value='{DynamicResource Muted}'/>
+                      <Style.Triggers>
+                        <DataTrigger Binding='{Binding Saved}' Value='True'><Setter Property='Foreground' Value='{DynamicResource Success}'/></DataTrigger>
+                        <DataTrigger Binding='{Binding Failed}' Value='True'><Setter Property='Foreground' Value='{DynamicResource Failure}'/></DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
               </StackPanel>
             </DockPanel>
           </DataTemplate>
@@ -98,17 +132,19 @@ public class MainWindow : Window
       </ListBox>
       <StackPanel Grid.Row='3' x:Name='Actions' Orientation='Horizontal' HorizontalAlignment='Center' Margin='0,16,0,0'>
         <Button x:Name='Reveal' Content='Show in folder' Visibility='Collapsed' Margin='0,0,10,0'/>
-        <Button x:Name='Browse' Content='Choose books' IsDefault='True'/>
+        <Button x:Name='Browse' Content='Choose books' ToolTip='Choose books (Ctrl+O)' AutomationProperties.AcceleratorKey='Ctrl+O' IsDefault='True'/>
       </StackPanel>
+      <Button x:Name='StopBatch' Grid.Row='3' Content='Stop after this book' HorizontalAlignment='Center' Visibility='Collapsed' Margin='0,12,0,0'/>
     </Grid>
   </Grid>
   <StackPanel Grid.Row='2' Margin='2,20,0,0'>
-    <TextBlock HorizontalAlignment='Center' Text='Your originals stay untouched.' FontSize='13' Foreground='{DynamicResource Muted}'/>
+    <TextBlock HorizontalAlignment='Center' Text='Cleaned copies save beside your originals.' FontSize='13' Foreground='{DynamicResource Muted}'/>
   </StackPanel>
 </Grid>";
 
     readonly Grid root = (Grid)XamlReader.Parse(Layout);
-    readonly Button browse, reveal;
+    readonly Button browse, reveal, stop;
+    bool stopRequested;
     readonly TextBlock heading, detail;
     readonly Button theme;
     bool dark;
@@ -130,6 +166,12 @@ public class MainWindow : Window
         TextOptions.SetTextFormattingMode(this, TextFormattingMode.Display);
         Content = root;
         browse = (Button)root.FindName("Browse");
+        stop = (Button)root.FindName("StopBatch");
+        stop.Click += delegate {
+            stopRequested = true;
+            stop.IsEnabled = false;
+            stop.Content = "Stopping after this book…";
+        };
         reveal = (Button)root.FindName("Reveal");
         heading = (TextBlock)root.FindName("Heading");
         detail = (TextBlock)root.FindName("Detail");
@@ -152,10 +194,10 @@ public class MainWindow : Window
             catch (UnauthorizedAccessException) { }
         };
         progress = (ProgressBar)root.FindName("Progress");
-        browse.Click += delegate {
-            var dialog = new OpenFileDialog { Title = "Choose books", Multiselect = true, Filter = "Ebooks|*.epub;*.azw;*.azw3;*.mobi" };
-            if (dialog.ShowDialog(this) == true) Clean(dialog.FileNames);
-        };
+        browse.Click += delegate { ChooseBooks(); };
+        CommandBindings.Add(new CommandBinding(ApplicationCommands.Open,
+            delegate { ChooseBooks(); }, delegate(object sender, CanExecuteRoutedEventArgs e) { e.CanExecute = AllowDrop; }));
+        Loaded += delegate { browse.Focus(); };
         results = (ListBox)root.FindName("Results");
         results.AddHandler(Button.ClickEvent, new RoutedEventHandler(ShowOutput));
         reveal.Click += ShowOutput;
@@ -174,6 +216,13 @@ public class MainWindow : Window
             if (files != null) Clean(files);
         };
         if (initialPaths != null && initialPaths.Length > 0) Loaded += delegate { Clean(initialPaths); };
+    }
+
+    void ChooseBooks()
+    {
+        if (!AllowDrop) return;
+        var dialog = new OpenFileDialog { Title = "Choose books", Multiselect = true, Filter = "Ebooks|*.epub;*.azw;*.azw3;*.mobi" };
+        if (dialog.ShowDialog(this) == true) Clean(dialog.FileNames);
     }
 
     void ShowOutput(object sender, RoutedEventArgs e)
@@ -208,6 +257,8 @@ public class MainWindow : Window
         Resources["Surface"] = ColorBrush(dark ? "#222232" : "#F7F7FF");
         Resources["DropHighlight"] = ColorBrush(dark ? "#39345C" : "#E8E5FF");
         Resources["Muted"] = ColorBrush(dark ? "#BEBED6" : "#60617A");
+        Resources["Success"] = ColorBrush(dark ? "#83DFC3" : "#176453");
+        Resources["Failure"] = ColorBrush(dark ? "#FFACA9" : "#AA2B35");
         Resources["Outline"] = ColorBrush(dark ? "#8077C2" : "#A9A4E4");
         theme.ToolTip = dark ? "Switch to light mode" : "Switch to dark mode";
         System.Windows.Automation.AutomationProperties.SetName(theme, (string)theme.ToolTip);
@@ -240,6 +291,10 @@ public class MainWindow : Window
         public string Output { get; private set; }
         public string Error { get; private set; }
         public string Fixes { get; private set; }
+        public bool Saved { get { return Output != null; } }
+        public bool Failed { get { return Error != null; } }
+        public string AccessibleName { get { return Name + ". " + Status; } }
+        public string RevealName { get { return "Show cleaned copy of " + Name + " in folder"; } }
         public Visibility Action { get { return Output == null ? Visibility.Collapsed : Visibility.Visible; } }
         public string Status
         {
@@ -260,6 +315,11 @@ public class MainWindow : Window
                 row.FilePath = row.Output = result.Output;
                 row.Fixes = Summary(result);
             }
+            catch (FileNotFoundException) { row.Error = "The book moved or was deleted. Choose it again."; }
+            catch (DirectoryNotFoundException) { row.Error = "The folder is unavailable. Choose a local copy."; }
+            catch (PathTooLongException) { row.Error = "Shorten the file name or move it to a folder with a shorter path."; }
+            catch (UnauthorizedAccessException) { row.Error = "Choose a book in a folder where you can save files."; }
+            catch (IOException) { row.Error = "Close the book in other apps and check the folder and available disk space."; }
             catch (Exception ex) { row.Error = ex.Message; }
             return row;
         }
@@ -272,6 +332,9 @@ public class MainWindow : Window
         bool batch = paths.Length > 1;
         int saved = 0, failed = 0;
         AllowDrop = false;
+        stopRequested = false;
+        stop.IsEnabled = true;
+        stop.Content = "Stop after this book";
         var actions = (StackPanel)root.FindName("Actions");
         var glyph = (System.Windows.Shapes.Path)root.FindName("Glyph");
         ((Grid)root.FindName("Panel")).VerticalAlignment = batch ? VerticalAlignment.Stretch : VerticalAlignment.Center;
@@ -290,6 +353,8 @@ public class MainWindow : Window
         {
             for (int i = 0; i < paths.Length; i++)
             {
+                if (stopRequested) break;
+                stop.Visibility = i + 1 < paths.Length ? Visibility.Visible : Visibility.Collapsed;
                 string path = paths[i];
                 heading.Text = batch ? String.Format("Cleaning book {0} of {1}", i + 1, paths.Length) : "Cleaning your book";
                 string name;
@@ -300,7 +365,11 @@ public class MainWindow : Window
                 if (row.Output != null) saved++;
                 if (row.Error != null) failed++;
                 progress.Value = i + 1;
-                if (batch) results.Items.Add(row);
+                if (batch)
+                {
+                    results.Items.Add(row);
+                    results.ScrollIntoView(row);
+                }
                 else if (row.Output != null)
                 {
                     heading.Text = "Your EPUB is ready";
@@ -316,8 +385,11 @@ public class MainWindow : Window
             }
             if (batch)
             {
-                heading.Text = "Finished " + paths.Length + " books";
-                detail.Text = String.Format("{0} saved  ·  {1} unchanged  ·  {2} failed", saved, paths.Length - saved - failed, failed);
+                int completed = results.Items.Count;
+                heading.Text = stopRequested ? String.Format("Stopped after {0} of {1} books", completed, paths.Length)
+                                             : "Finished " + paths.Length + " books";
+                detail.Text = String.Format("{0} saved  ·  {1} unchanged  ·  {2} failed", saved, completed - saved - failed, failed);
+                results.ScrollIntoView(results.Items[0]);
             }
             glyph.Data = Geometry.Parse(failed > 0 ? "M69,54 V61 M69,65 V66" : "M63,60 L67,64 L75,56");
         }
@@ -326,10 +398,13 @@ public class MainWindow : Window
             detail.ToolTip = detail.Text;
             progress.IsIndeterminate = false;
             progress.Visibility = Visibility.Collapsed;
+            stop.Visibility = Visibility.Collapsed;
             actions.Visibility = Visibility.Visible;
             browse.Content = "Choose more books";
             StyleActions();
             AllowDrop = true;
+            if (IsActive && !results.IsKeyboardFocusWithin && !theme.IsKeyboardFocused)
+                (reveal.IsVisible ? reveal : browse).Focus();
         }
     }
 }

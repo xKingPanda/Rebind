@@ -2,6 +2,7 @@
 *.pdb
 *.tmp
 *.epub
+!store/Sample.epub
 *.azw*
 *.mobi
 *.kfx
