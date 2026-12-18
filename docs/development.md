@@ -15,6 +15,8 @@ pwsh -NoProfile -STA -File .\tests\rejections.ps1
 
 Look for `PASS reviewer sample` in the window test log. This confirms the public sample gained furigana, the original stayed intact and a second pass produced no extra copy. A missing sample fails the staging step on GitHub.
 
+Look for `PASS existing cleaned copies preserved` to verify that cleaning the original beside two edited copies creates `Sample (cleaned) 3.epub`. The test compares all three earlier file hashes, checks the new book's furigana and the **Show in folder** target, and checks for leftover files.
+
 The window test also creates EPUBs with English and Japanese paragraphs. It checks spacing, line breaks, ruby, image bytes, repeated cleanup and theme changes. It simulates file drops and startup arguments, including duplicates and a damaged book between valid files. The rejection tests cover malformed, encrypted and signed files.
 
 Run Calibre conversions and private library checks locally. For a release, also [test the installed Store app](../store/README.md#check-the-live-release) to verify Start menu activation, File Explorer selection and theme persistence across launches.

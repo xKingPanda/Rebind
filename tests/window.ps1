@@ -34,6 +34,35 @@ function Test-Drop($file,$expected,[switch]$StopEarly) {
  Wait-Cleanup $expected
  if ($root.FindName('StopBatch').Visibility -ne 'Collapsed') {throw 'Stop button left visible'}
 }
+function Test-ExistingCopies($sample,$cleaned) {
+ $folder=(New-Item -ItemType Directory "$dir\existing-copies").FullName
+ $original="$folder\Sample.epub"
+ Copy-Item -LiteralPath $sample -Destination $original
+ $page=Read-Page $cleaned page.xhtml
+ foreach ($suffix in '', ' 2') {
+  $existing="$folder\Sample (cleaned)$suffix.epub"
+  Copy-Item -LiteralPath $cleaned -Destination $existing
+  $zip=[IO.Compression.ZipFile]::Open($existing,'Update')
+  try {
+   $zip.GetEntry('page.xhtml').Delete()
+   Add-Page page.xhtml ($page.Replace('</body>',"<p>Reader edit$suffix</p></body>"))
+  } finally { $zip.Dispose() }
+ }
+ $before=Get-ChildItem -LiteralPath $folder -File | Get-FileHash
+ if (($before.Hash | Sort-Object -Unique).Count -ne 3) {throw 'Expected three distinct input books'}
+
+ Test-Drop $original 'Your EPUB is ready'
+ foreach ($book in $before) {
+  if ((Get-FileHash -LiteralPath $book.Path).Hash -ne $book.Hash) {throw "Changed existing book: $($book.Path)"}
+ }
+ $output="$folder\Sample (cleaned) 3.epub"
+ if ((Read-Page $output mimetype) -cne 'application/epub+zip' -or
+     (Read-Page $output page.xhtml) -cnotlike '*<ruby>東京<rt>とうきょう</rt></ruby>*') {throw 'Invalid third cleaned EPUB'}
+ if (@(Get-ChildItem -LiteralPath $folder -Force).Count -ne 4) {throw 'Unexpected files after repeated cleanup'}
+ $button=$root.FindName('Reveal')
+ if ($button.Visibility -ne 'Visible' -or $button.Tag -ne $output) {throw 'Show in folder must target the third copy'}
+ 'PASS existing cleaned copies preserved'
+}
 function Wait-Cleanup($expected) {
  $end=[datetime]::Now.AddSeconds(10)
  while (!$window.AllowDrop -and [datetime]::Now -lt $end) {
@@ -59,6 +88,7 @@ if (Test-Path "$PSScriptRoot\Sample.epub") {
  Test-Drop $copy 'No changes found'
  if (Test-Path "$dir\Sample (cleaned) (cleaned).epub") {throw 'Sample second pass'}
  'PASS reviewer sample'
+ Test-ExistingCopies "$dir\Sample.epub" $copy
 }
 Test-Drop "$dir\bad.txt" "Couldn*"
 Test-Drop "$dir\missing.epub" "Couldn*"
