@@ -59,8 +59,17 @@ Rebind turns readings already in the text into furigana. Your ebook reader contr
 
 For Kindle, add the cleaned EPUB to [Calibre](https://calibre-ebook.com/download_windows) and send it to your device.
 
+## Roadmap
+
+[Rebind 1.3.0](https://github.com/xKingPanda/Rebind/releases/tag/v1.3.0) shipped on the Microsoft Store and GitHub. See [how we verified both downloads](docs/releases/1.3.0.md).
+
+| Stage | Work |
+| --- | --- |
+| [Launch follow-up](https://github.com/xKingPanda/Rebind/milestone/1) | Share English and Japanese examples with readers and review first-book feedback. |
+| [Proposed for v1.4.0](https://github.com/xKingPanda/Rebind/milestone/2) | Run Windows tests on pull requests and check that repeated cleanup preserves earlier copies. |
+
 ## Help and development
 
-[Report a problem](https://github.com/xKingPanda/Rebind/issues/new) · [Build and test Rebind](docs/development.md)
+[Report a problem or suggest a change](https://github.com/xKingPanda/Rebind/issues/new/choose) · [Build and test Rebind](docs/development.md)
 
-If a passage looks wrong, include a short example of the original text and the result you expected. Issues are public, so leave out private file paths and full books.
+If a passage looks wrong, use an invented example that shows the problem. Issues are public. Leave out personal details, file paths and private books.
