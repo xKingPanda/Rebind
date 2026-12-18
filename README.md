@@ -70,6 +70,8 @@ For Kindle, add the cleaned EPUB to [Calibre](https://calibre-ebook.com/download
 
 ## Help and development
 
+[![Windows tests](https://github.com/xKingPanda/Rebind/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/xKingPanda/Rebind/actions/workflows/windows.yml)
+
 [Report a problem or suggest a change](https://github.com/xKingPanda/Rebind/issues/new/choose) · [Build and test Rebind](docs/development.md)
 
 If a passage looks wrong, use an invented example that shows the problem. Issues are public. Leave out personal details, file paths and private books.

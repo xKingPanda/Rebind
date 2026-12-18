@@ -52,7 +52,7 @@ if ($window.Background.Color.R -gt 50) {throw "Theme"}
 Save-View dark
 if (Test-Path "$PSScriptRoot\Sample.epub") {
  Copy-Item "$PSScriptRoot\Sample.epub" $dir
- Test-Drop "$dir\Sample.epub" 'No changes found'
+ Test-Drop "$dir\Sample.epub" 'Your EPUB is ready'
  $copy="$dir\Sample (cleaned).epub"
  if ($root.FindName('Reveal').Tag -ne $copy -or (Read-Page $copy page.xhtml) -notlike '*<ruby>東京<rt>とうきょう</rt></ruby>*') {throw 'Reviewer sample output'}
  if ((Get-FileHash "$dir\Sample.epub").Hash -ne (Get-FileHash "$PSScriptRoot\Sample.epub").Hash) {throw 'Reviewer sample changed'}
