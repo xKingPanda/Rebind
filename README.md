@@ -1,32 +1,61 @@
-# Rebind
+<h1 align="center">
+  <img src="docs/rebind.svg" width="68" height="68" alt=""><br>
+  Rebind
+</h1>
 
-Rebind cleans up English and Japanese ebooks on Windows. Drop in one or more books to fix stray spaces, broken lines and inline furigana.
+<p align="center">
+  Fix broken lines, spacing and furigana in English and Japanese ebooks.<br>
+  Clean one book or a whole batch offline. Your originals stay untouched.
+</p>
 
-**[Download Rebind.exe](https://github.com/xKingPanda/Rebind/releases/latest/download/Rebind.exe)** · [Release notes and checksum](https://github.com/xKingPanda/Rebind/releases/latest)
+<p align="center">
+  <a href="https://github.com/xKingPanda/Rebind/releases/latest/download/Rebind.exe"><img src="docs/download.svg" width="268" height="52" alt="Download Rebind.exe for Windows"></a><br>
+  <sub>Windows 10 or 11 · 64-bit · .NET Framework 4.8 · No installer</sub>
+</p>
 
-![Rebind in dark mode](docs/dark.png)
+<p align="center">
+  <a href="https://github.com/xKingPanda/Rebind/releases/latest">Release notes and checksum</a> ·
+  <a href="https://github.com/xKingPanda/Rebind/raw/refs/heads/main/store/Sample.epub">Try a sample EPUB</a> ·
+  <a href="docs/privacy.md">Privacy</a>
+</p>
 
-## Using Rebind
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/dark.png">
+    <img src="docs/home.png" width="528" alt="Rebind window with a drop area and a Choose books button">
+  </picture>
+</p>
 
-Open **Rebind.exe** and drop books onto the window. You can also click **Choose books** and select multiple files with Ctrl or Shift.
+## Clean your first book
 
-Rebind processes one book at a time. If a book fails, Rebind continues with the next one. Scroll through the results to see which files were saved, unchanged or skipped because of an error.
+1. Open **[Rebind.exe](https://github.com/xKingPanda/Rebind/releases/latest/download/Rebind.exe)**. The portable download is unsigned, so Windows SmartScreen may show an unrecognized app warning.
+2. Drop your EPUBs onto the window or select **Choose books**.
+3. Select **Show in folder** to find the cleaned copy beside the original. For example, `Novel.epub` becomes `Novel (cleaned).epub`.
 
-![Batch results with a saved book, an error and an unchanged book](docs/batch.png)
+If a book needs no changes, Rebind skips the copy. If one file fails, the rest of the batch keeps going.
 
-Click **Show in folder** beside a saved book to find the cleaned EPUB. Rebind keeps each original and saves copies in the same folder. If an EPUB needs no changes, Rebind skips the copy.
+## What changes
 
-- In **English** prose, Rebind removes extra spaces between words and before punctuation. It also joins lines that break mid-sentence.
-- In **Japanese** text, Rebind fixes gaps between characters and turns readings like 東京《とうきょう》 into furigana. Your reader controls where the reading appears.
+Both examples come from [The Morning Train](https://github.com/xKingPanda/Rebind/raw/refs/heads/main/store/Sample.epub), a short bilingual sample you can try without using your own books.
 
-Everything runs locally. Rebind leaves EPUB images alone. It can miss ambiguous readings or mistake a deliberate line break for a broken one, so check a few pages before transferring your book.
+| Original EPUB | Cleaned EPUB |
+| --- | --- |
+| The &nbsp; train left Tokyo ,<br>and the city slipped away . | The train left Tokyo, and the city slipped away. |
+| 列車は｜東京《とうきょう》 を出た。 | 列車は<ruby>東京<rt>とうきょう</rt></ruby>を出た。 |
 
-## Formats
+Rebind turns readings already in the text into furigana. Your ebook reader controls how they appear. Check a few pages for ambiguous readings or intentional line breaks before transferring a book.
 
-EPUB works out of the box. For DRM-free AZW, AZW3 and MOBI files, install [Calibre](https://calibre-ebook.com/download_windows) in its default folder. Conversion to EPUB can change the layout or images.
+## Supported formats
 
-To read on Kindle, add the cleaned EPUB to [Calibre](https://calibre-ebook.com/download_windows) and send it to your device.
+| Input | What you need |
+| --- | --- |
+| EPUB | Just Rebind. It preserves the original image files. |
+| DRM-free AZW, AZW3 or MOBI | Install [Calibre](https://calibre-ebook.com/download_windows) in its default Windows folder. Conversion to EPUB can change the layout or images. |
 
-Rebind is a portable, unsigned app for 64-bit Windows 10 and 11 with .NET Framework 4.8.
+For Kindle, add the cleaned EPUB to [Calibre](https://calibre-ebook.com/download_windows) and send it to your device.
 
-[Report an issue](https://github.com/xKingPanda/Rebind/issues/new) · [Build from source](docs/development.md)
+## Help and development
+
+[Report a problem](https://github.com/xKingPanda/Rebind/issues/new) · [Build and test Rebind](docs/development.md)
+
+If a passage looks wrong, include a short example of the original text and the result you expected. Issues are public, so leave out private file paths and full books.
