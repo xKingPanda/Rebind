@@ -1,0 +1,34 @@
+name: Windows tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Build and test Rebind
+    runs-on: windows-2025
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build the Windows executable
+        run: .\src\build.cmd
+
+      - name: Stage the public sample EPUB
+        run: Copy-Item -LiteralPath .\store\Sample.epub -Destination .\tests\Sample.epub -ErrorAction Stop
+
+      - name: Test the window, sample EPUB and batch cleanup
+        run: pwsh -NoProfile -STA -File .\tests\window.ps1
+
+      - name: Check rejection of unsafe or damaged books
+        run: pwsh -NoProfile -STA -File .\tests\rejections.ps1
