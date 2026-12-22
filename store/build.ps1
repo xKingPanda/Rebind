@@ -1,6 +1,7 @@
 #requires -Version 7.4
 param(
     [switch]$Store,
+    [string]$OutputDirectory,
     [string]$MakeAppx = "$PSScriptRoot\..\bin\sdk\bin\10.0.26100.0\x64\makeappx.exe"
 )
 
@@ -51,3 +52,20 @@ foreach ($test in 'window','rejections') {
 $verified = "$work\Rebind-$version-x64-$label.msix"
 Move-Item -LiteralPath $package -Destination $verified
 Write-Host "Verified $verified"
+
+if ($OutputDirectory) {
+    $tag = 'v' + $version.ToString(3)
+    if ($env:RELEASE_TAG) {
+        $pattern = '^' + [regex]::Escape($tag)
+        if ($env:PRERELEASE -eq 'true') { $pattern += '-(alpha|beta|rc)\.[1-9][0-9]*' }
+        if ($env:RELEASE_TAG -cnotmatch ($pattern + '$')) {
+            throw "Release tag or channel does not match $tag."
+        }
+    }
+    New-Item -ItemType Directory $OutputDirectory | Out-Null
+    Copy-Item -LiteralPath $verified -Destination $OutputDirectory
+    $exe = "$OutputDirectory/Rebind.exe"
+    Copy-Item -LiteralPath "$work/unpacked/Rebind.exe" -Destination $exe
+    $hash = (Get-FileHash $exe).Hash.ToLowerInvariant()
+    [IO.File]::WriteAllText("$exe.sha256", "$hash  Rebind.exe" + [char]10)
+}

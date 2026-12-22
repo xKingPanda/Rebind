@@ -1,9 +1,17 @@
-name: Windows tests
+name: Windows CI and release
 
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      check_store:
+        description: Check Partner Center access from main without submitting
+        type: boolean
+        default: false
+  release:
+    types: [published]
 
 permissions:
   contents: read
@@ -12,23 +20,78 @@ jobs:
   test:
     name: Build and test Rebind
     runs-on: windows-2025
-    timeout-minutes: 10
-    defaults:
-      run:
-        shell: pwsh
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
 
-      - name: Build the Windows executable
-        run: .\src\build.cmd
+      - name: Require releases to come from main
+        if: github.event_name == 'release'
+        run: git merge-base --is-ancestor HEAD origin/main
 
-      - name: Stage the public sample EPUB
-        run: Copy-Item -LiteralPath .\store\Sample.epub -Destination .\tests\Sample.epub -ErrorAction Stop
+      - name: Test submission safeguards offline
+        run: ./tests/submission.ps1
 
-      - name: Test the window, sample EPUB and batch cleanup
-        run: pwsh -NoProfile -STA -File .\tests\window.ps1
+      - name: Package, extract and test the Windows app
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+        run: |
+          $sdk = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" |
+            Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
+          if (!$sdk) { throw 'Install the Windows SDK.' }
+          ./store/build.ps1 -Store -MakeAppx $sdk.FullName -OutputDirectory "$PWD/dist"
 
-      - name: Check rejection of unsafe or damaged books
-        run: pwsh -NoProfile -STA -File .\tests\rejections.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Rebind
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  portable:
+    name: Attach verified portable download
+    if: github.event_name == 'release'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Rebind
+      - name: Publish executable and checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c Rebind.exe.sha256
+          gh release upload "$GITHUB_REF_NAME" Rebind.exe Rebind.exe.sha256 --repo "$GITHUB_REPOSITORY"
+
+  store:
+    name: Microsoft Store
+    needs: [test, portable]
+    if: >-
+      !cancelled() && needs.test.result == 'success' &&
+      ((github.event_name == 'release' && !github.event.release.prerelease && needs.portable.result == 'success') ||
+      (github.event_name == 'workflow_dispatch' && inputs.check_store && github.ref == 'refs/heads/main'))
+    runs-on: windows-2025
+    timeout-minutes: 15
+    environment: microsoft-store
+    concurrency: rebind-store
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: Rebind
+          path: dist
+      - name: Check access or submit a stable release
+        env:
+          TENANT_ID: ${{ secrets.STORE_TENANT_ID }}
+          CLIENT_ID: ${{ secrets.STORE_CLIENT_ID }}
+          CLIENT_SECRET: ${{ secrets.STORE_CLIENT_SECRET }}
+        run: ./store/submit.ps1 -Publish:($env:GITHUB_EVENT_NAME -eq 'release')
