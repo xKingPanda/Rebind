@@ -66,12 +66,12 @@ For Kindle, add the cleaned EPUB to [Calibre](https://calibre-ebook.com/download
 | Stage | Work |
 | --- | --- |
 | [Launch follow-up](https://github.com/xKingPanda/Rebind/milestone/1) | Share English and Japanese examples with readers and review first-book feedback. |
-| [Proposed for v1.4.0](https://github.com/xKingPanda/Rebind/milestone/2) | Run Windows tests on pull requests and check that repeated cleanup preserves earlier copies. |
+| [v1.4.0](https://github.com/xKingPanda/Rebind/milestone/2) | Windows builds now test repeated cleanup against previously saved copies. |
 
 ## Help and development
 
-[![Windows tests](https://github.com/xKingPanda/Rebind/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/xKingPanda/Rebind/actions/workflows/windows.yml)
+[![Windows CI and release](https://github.com/xKingPanda/Rebind/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/xKingPanda/Rebind/actions/workflows/windows.yml)
 
-[Report a problem or suggest a change](https://github.com/xKingPanda/Rebind/issues/new/choose) · [Build and test Rebind](docs/development.md)
+[Report a problem or suggest a change](https://github.com/xKingPanda/Rebind/issues/new/choose) · [Build and test Rebind](docs/development.md) · [Release process](store/README.md)
 
 If a passage looks wrong, use an invented example that shows the problem. Issues are public. Leave out personal details, file paths and private books.

@@ -1,4 +1,34 @@
-# Submit Rebind to the Microsoft Store
+# Releasing Rebind
+
+Pull requests and pushes to `main` run the [Windows workflow](https://github.com/xKingPanda/Rebind/actions/workflows/windows.yml). It builds the x64 MSIX, extracts it, compares file hashes and runs the window, batch and rejection tests against the packaged executable. The Store submission tests use simulated responses.
+
+## Publish an update
+
+1. In a pull request, update both versions in `src/App.cs` to a higher version such as `1.4.0.0`. Keep the fourth number zero. Run the [manual release checks](../docs/development.md) and record the results in the PR.
+2. Merge after **Build and test Rebind** passes. Confirm the same check on `main`.
+3. [Create a release](https://github.com/xKingPanda/Rebind/releases/new) from that commit. Include user-facing changes and leave the assets empty. Publish using the matching tag below.
+
+| Event | GitHub assets | Partner Center |
+| --- | --- | --- |
+| Pull request, push to main or manual build | Actions artifact for 14 days | No submission |
+| Prerelease such as `v1.4.0-beta.1` | Portable EXE and SHA-256 checksum | Skipped |
+| Stable release such as `v1.4.0` | Portable EXE and SHA-256 checksum | Submit for certification and publish after approval |
+
+Prerelease suffixes are `alpha.N`, `beta.N` or `rc.N` with a positive sequence number. Mark these releases as prereleases on GitHub. A tag must match the compiled version and point to a commit on main. The portable file is unsigned. The MSIX is for Partner Center only.
+
+## Configure Store access
+
+Follow [Microsoft’s submission API setup](https://learn.microsoft.com/windows/uwp/monetize/create-and-manage-submissions-using-windows-store-services) to associate a Microsoft Entra tenant with Partner Center and authorize a dedicated application with the Manager role. Review the scope of that role before granting access.
+
+In [GitHub Environments](https://github.com/xKingPanda/Rebind/settings/environments), limit `microsoft-store` to branch `main` and tags `v*.*.*`. Add environment secrets `STORE_TENANT_ID`, `STORE_CLIENT_ID` and `STORE_CLIENT_SECRET` (the key value). Rotate the key before expiration. Run **Windows CI and release** manually from main with **Check Partner Center access** selected. Confirm the published version in the Microsoft Store job. This check reads the existing submission without creating a draft.
+
+## Troubleshooting
+
+The workflow supports a single published x64 package. It copies the published listing, replaces the package and requests immediate publication after certification. Existing submissions block automation. A successful commit starts Microsoft processing. Check certification and availability in Partner Center.
+
+If the upload fails, inspect the submission ID in the job log. Resolve API-created drafts through the [submission API](https://learn.microsoft.com/windows/uwp/monetize/manage-app-submissions) before retrying. If only credentials were missing, fix them and **re-run failed jobs** so the original artifact is reused. A full rerun will stop at existing release assets to prevent overwrites.
+
+## Manual packaging and first submission
 
 ## Open the reserved product
 
@@ -28,7 +58,5 @@ The script compiles a private copy of the source, validates the MSIX with MakeAp
 ## Check the live release
 
 Install from the Store on a clean Windows profile. Launch from Start, drop in Sample.epub, and check **Show in folder**. Confirm that the original remains and that the cleaned copy needs no further edits. Test the optional Calibre integration separately. Check theme persistence after closing and reopening the app.
-
-Once the listing is live, verify the public link from Product identity while signed out. Put that link first in the GitHub README and label the standalone EXE as an unsigned portable alternative. Store signing covers only the Store distribution.
 
 For updates, increase the version in `src/App.cs` and keep the fourth component zero. Reuse the same product identity.
