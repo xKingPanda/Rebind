@@ -45,7 +45,7 @@ foreach ($file in Get-ChildItem $payload -Recurse -File) {
 }
 Copy-Item "$root\tests" "$work\unpacked" -Recurse
 Copy-Item "$PSScriptRoot\Sample.epub" "$work\unpacked\tests"
-foreach ($test in 'window','rejections') {
+foreach ($test in 'window','rejections','portable') {
     & "$PSHOME\pwsh.exe" -NoProfile -STA -File "$work\unpacked\tests\$test.ps1"
     if ($LASTEXITCODE) { throw "$test failed on the packaged executable." }
 }

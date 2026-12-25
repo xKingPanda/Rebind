@@ -13,7 +13,7 @@ public static partial class Book
     {
         string folder = Path.GetDirectoryName(path);
         string stage = Path.Combine(folder, ".rebind-" + Guid.NewGuid().ToString("N") + ".tmp");
-        string converted = kindle ? Path.Combine(Path.GetTempPath(), "Rebind-" + Guid.NewGuid().ToString("N") + ".epub") : null;
+        string converted = kindle ? Path.Combine(App.Portable ? folder : Path.GetTempPath(), "Rebind-" + Guid.NewGuid().ToString("N") + ".epub") : null;
         var result = new Result();
         try
         {
@@ -69,8 +69,8 @@ public static partial class Book
         }
         finally
         {
-            File.Delete(stage);
-            if (kindle) File.Delete(converted);
+            try { File.Delete(stage); }
+            finally { if (kindle) File.Delete(converted); }
         }
     }
 

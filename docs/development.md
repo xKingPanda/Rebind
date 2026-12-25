@@ -11,7 +11,10 @@ For Microsoft Store packaging, follow the [Store submission guide](../store/READ
 Copy-Item -LiteralPath .\store\Sample.epub -Destination .\tests\Sample.epub -ErrorAction Stop
 pwsh -NoProfile -STA -File .\tests\window.ps1
 pwsh -NoProfile -STA -File .\tests\rejections.ps1
+pwsh -NoProfile -STA -File .\tests\portable.ps1
 ```
+
+The portable test uses a WPF application in a fresh process for each launch. It checks a folder move, independent settings, an unrelated working directory and a read-only settings file. Use a short temporary path without `#` if the .NET Framework test executable cannot load its assemblies. Before release, also try a read-only app directory with a writable book folder and verify theme persistence in the installed Store package.
 
 Look for `PASS reviewer sample` in the window test log. This confirms the public sample gained furigana, the original stayed intact and a second pass produced no extra copy. A missing sample fails the staging step on GitHub.
 

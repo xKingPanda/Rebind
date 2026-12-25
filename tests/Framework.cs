@@ -15,6 +15,7 @@ class Framework
         File.WriteAllBytes(broken, bytes);
         try { Book.Clean(broken); throw new Exception("Accepted truncated stylesheet"); }
         catch (InvalidDataException) { }
+        Console.OutputEncoding = new System.Text.UTF8Encoding(false);
         Console.WriteLine(result.Output);
     }
 }
