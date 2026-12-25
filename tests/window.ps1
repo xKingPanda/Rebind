@@ -116,10 +116,10 @@ foreach ($i in 0,3) {
 }
 if (Test-Path "$dir\The Secret Garden (cleaned) 2.epub") {throw 'Duplicate output'}
 Save-View batch
-function Find-Button($element) {
- if ($element -is [Windows.Controls.Button]) {return $element}
+function Find-Button($element,$caption) {
+ if ($element -is [Windows.Controls.Button] -and (!$caption -or $element.Content -eq $caption)) {return $element}
  for ($i=0; $i -lt [Windows.Media.VisualTreeHelper]::GetChildrenCount($element); $i++) {
-  $button=Find-Button ([Windows.Media.VisualTreeHelper]::GetChild($element,$i))
+  $button=Find-Button ([Windows.Media.VisualTreeHelper]::GetChild($element,$i)) $caption
   if ($button) {return $button}
  }
 }
@@ -134,6 +134,19 @@ foreach ($index in 0..3) {
 }
 $toggle.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
 if ($window.Background.Color.R -lt 200) {throw "Light"}
+& {
+ $list.ScrollIntoView($list.Items[1])
+ $root.UpdateLayout()
+ $retry=Find-Button ($list.ItemContainerGenerator.ContainerFromIndex(1)) 'Retry'
+ if (!$retry -or $retry.Visibility -ne 'Visible') {throw 'Retry missing'}
+ $existing=$list.Items[0]
+ Copy-Item $first $broken -Force
+ $retry.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+ Wait-Cleanup 'Finished 4 books'
+ if (!$list.Items[1].Saved -or $list.Items[0] -ne $existing -or $root.FindName('Detail').Text -notlike '3 saved*0 failed') {throw 'Retry did not replace just the failed row'}
+ Set-Content $broken 'invalid'
+ 'PASS retry only failed book'
+}
 Test-Drop @($broken,$first,$last) 'Stopped after 1 of 3 books' -StopEarly
 if ($list.Items.Count -ne 1 -or $root.FindName('Detail').Text -ne '0 saved  ·  0 unchanged  ·  1 failed' -or (Test-Path "$dir\The Secret Garden (cleaned) 2.epub")) {throw 'Unexpected work after stop'}
 Test-Drop $r.Output "No changes found"

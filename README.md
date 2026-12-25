@@ -37,7 +37,7 @@
 2. Drop your EPUBs onto the window or select **Choose books**.
 3. Select **Show in folder** to find the cleaned copy beside the original. For example, `Novel.epub` becomes `Novel (cleaned).epub`.
 
-If a book needs no changes, Rebind skips the copy. If one file fails, the rest of the batch keeps going.
+If a book needs no changes, Rebind skips the copy. If one file fails, the rest of the batch keeps going. In the development build, fix the problem and choose **Retry** beside the failed book. Rebind checks the same file again and leaves the other results alone.
 
 ## Taking Rebind to another PC
 
