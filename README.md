@@ -55,6 +55,7 @@ Rebind turns readings already in the text into furigana. Your ebook reader contr
 | Input | What you need |
 | --- | --- |
 | EPUB | Just Rebind. It preserves the original image files. |
+| FictionBook 2 (.fb2), development build only | Fix English and Japanese prose spacing directly in a separate UTF-8 FB2 copy. No Calibre required. Compressed FB2 archives are unsupported. |
 | DRM-free AZW, AZW3 or MOBI | Install [Calibre](https://calibre-ebook.com/download_windows) in its default Windows folder. Conversion to EPUB can change the layout or images. |
 
 For Kindle, add the cleaned EPUB to [Calibre](https://calibre-ebook.com/download_windows) and send it to your device.

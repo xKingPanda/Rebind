@@ -112,11 +112,7 @@ static class TextFix
             if (child != null) Visit(child, readings, result, language, prose, depth + 1);
             else if (text != null && !(text is XCData))
             {
-                if (english && LatinWord.IsMatch(text.Value))
-                    text.Value = EnglishSpace.Replace(text.Value, m => {
-                        result.Spacing++;
-                        return m.Groups["extra"].Success ? "" : " ";
-                    });
+                if (english) FixEnglishSpacing(text, result);
                 FixText(text, readings, result);
             }
         }
@@ -126,6 +122,15 @@ static class TextFix
             TrimGap(ruby.PreviousNode as XText, BeforeRuby, result);
             TrimGap(ruby.NextNode as XText, AfterRuby, result);
         }
+    }
+
+    internal static void FixEnglishSpacing(XText text, Result result)
+    {
+        if (!LatinWord.IsMatch(text.Value)) return;
+        text.Value = EnglishSpace.Replace(text.Value, m => {
+            result.Spacing++;
+            return m.Groups["extra"].Success ? "" : " ";
+        });
     }
 
     static bool IsBrokenLine(XText left, XText right)
@@ -232,7 +237,7 @@ static class TextFix
         text.ReplaceWith(nodes);
     }
 
-    static string CloseGaps(string value, Result result)
+    internal static string CloseGaps(string value, Result result)
     {
         if (value.IndexOfAny(GapCharacters) < 0) return value;
         bool fragmented = value.Trim().Length > 5 && Regex.IsMatch(value, "[" + Japanese + "] [ぁ-ん] ["

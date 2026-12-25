@@ -17,6 +17,10 @@ Look for `PASS reviewer sample` in the window test log. This confirms the public
 
 Look for `PASS existing cleaned copies preserved` to verify that cleaning the original beside two edited copies creates `Sample (cleaned) 3.epub`. The test compares all three earlier file hashes, checks the new book's furigana and the **Show in folder** target, and checks for leftover files.
 
+The build lists source files explicitly in `src/build.cmd`. Add new files there when they belong in the executable.
+
+Look for `PASS FB2` in the window test log. The test drops a UTF-16 FictionBook, checks the cleaned XML against the expected book, then exercises a mixed batch. FB2 cleanup skips poems, code, metadata and embedded images. It never inserts HTML ruby elements.
+
 The window test also creates EPUBs with English and Japanese paragraphs. It checks spacing, line breaks, ruby, image bytes, repeated cleanup and theme changes. It simulates file drops and startup arguments, including duplicates and a damaged book between valid files. The rejection tests cover malformed, encrypted and signed files.
 
 Run Calibre conversions and private library checks locally. For a release, also [test the installed Store app](../store/README.md#check-the-live-release) to verify Start menu activation, File Explorer selection and theme persistence across launches.

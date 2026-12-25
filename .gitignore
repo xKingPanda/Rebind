@@ -2,6 +2,8 @@
 *.pdb
 *.tmp
 *.epub
+*.fb2
+*.fb2.zip
 !store/Sample.epub
 *.azw*
 *.mobi
