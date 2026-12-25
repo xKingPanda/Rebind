@@ -2,26 +2,30 @@
 
 Use the English listing for **Rebind** by **DemonTech**. The suggested category is **Productivity**.
 
+## What's new in 1.4.0
+
+Clean up FictionBook 2 and standalone HTML files alongside EPUBs. If one book fails in a batch, fix the problem and choose Retry beside that book. Your other results stay in place.
+
 ## Short description
 
-Fix spacing and broken lines in English and Japanese EPUBs. Turn inline readings into furigana and keep your original books.
+Fix spacing in English and Japanese ebooks, turn inline EPUB readings into furigana, and keep your originals.
 
 ## Description
 
-Drop one or more EPUBs onto Rebind or select Choose books. Rebind cleans up English and Japanese ebooks offline, without an account. It never uploads your books.
+Drop books onto Rebind or select Choose books. Clean up English and Japanese ebooks offline, without an account. Your books stay on your computer.
 
 In English prose, Rebind removes extra spaces and joins lines that break mid-sentence. In Japanese text, it closes gaps between characters and turns inline readings like 東京《とうきょう》 into furigana. Your ebook reader controls how the readings appear.
 
-Rebind saves each corrected EPUB beside the original. If an EPUB needs no changes, Rebind skips the copy. Check the results for each book and select Show in folder to find a saved copy.
+Rebind saves corrected copies beside your originals and skips books that need no changes. Select Show in folder to find a copy. If a book fails, fix the problem and choose Retry beside it.
 
-EPUB cleanup needs no extra software. To convert DRM-free AZW, AZW3, or MOBI books, install Calibre separately in its default Windows folder. Conversion can change images or layout. Check a few pages for ambiguous readings and intentional line breaks.
+EPUB cleanup and spacing fixes for uncompressed FB2 and well-formed UTF-8 HTML, HTM and XHTML files need no extra software. Furigana formatting applies to EPUB output. To convert DRM-free AZW, AZW3 or MOBI books to EPUB, install Calibre separately in its default Windows folder. Conversion can change images or layout. Check a few pages for ambiguous readings and intentional line breaks.
 
 ## Product features
 
 - See which books Rebind saved, which needed no changes, and which failed.
 - Stop a batch after the current book finishes.
 - Turn Japanese inline readings into furigana.
-- Keep the original and save changes in a separate EPUB.
+- Keep your originals and retry individual files.
 - Switch between light and dark themes.
 
 ## Listing fields
@@ -54,4 +58,4 @@ Calibre is optional. Rebind uses it only for DRM-free AZW, AZW3, and MOBI input.
 
 ### Justification for [runFullTrust](https://learn.microsoft.com/windows/apps/package-and-deploy/app-capability-declarations)
 
-Rebind runs as a WPF desktop application under the signed-in user's account. It uses .NET Framework file APIs to read selected books, stage changes, and save corrected EPUBs beside the originals. Show in folder opens File Explorer with the output selected. For optional AZW, AZW3, or MOBI conversion, Rebind launches the user's installed Calibre converter at `%ProgramFiles%\Calibre2\ebook-convert.exe`. Rebind does not request administrator privileges or install background services.
+Rebind runs as a WPF desktop application under the signed-in user's account. It uses .NET Framework file APIs to read selected books, stage changes, and save corrected copies beside the originals. Show in folder opens File Explorer with the output selected. For optional AZW, AZW3, or MOBI conversion, Rebind launches the user's installed Calibre converter at `%ProgramFiles%\Calibre2\ebook-convert.exe`. Rebind does not request administrator privileges or install background services.

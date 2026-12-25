@@ -53,6 +53,12 @@ $verified = "$work\Rebind-$version-x64-$label.msix"
 Move-Item -LiteralPath $package -Destination $verified
 Write-Host "Verified $verified"
 
+if ($Store -and $env:GITHUB_ACTIONS -eq 'true' -and $env:RUNNER_ENVIRONMENT -eq 'github-hosted') {
+    $hashBefore = (Get-FileHash $verified).Hash
+    & powershell.exe -NoProfile -STA -File "$root\tests\installed.ps1" -Package $verified -SignTool (Join-Path (Split-Path $MakeAppx) 'signtool.exe')
+    if ($LASTEXITCODE -or (Get-FileHash $verified).Hash -ne $hashBefore) { throw 'Installed package check failed.' }
+}
+
 if ($OutputDirectory) {
     $tag = 'v' + $version.ToString(3)
     if ($env:RELEASE_TAG) {

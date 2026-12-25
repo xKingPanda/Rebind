@@ -38,6 +38,12 @@ To start a batch from PowerShell, pass each book as a separate argument.
 .\Rebind.exe 'C:\Books\First book.epub' 'C:\Books\Second book.epub'
 ```
 
+## Windows installation checks
+
+On a disposable GitHub-hosted Windows runner, the Store build tests a separately signed copy. The test installs the package, verifies the executable, changes the theme through Windows UI Automation, closes the app and checks the theme after relaunch. It removes the test installation and temporary certificates. The build verifies that the unsigned upload package stayed unchanged. This check runs only on hosted runners.
+
+To exercise portable preferences with a directory that actually blocks new files, run `pwsh -NoProfile -File tests/portable.ps1 -CheckDirectory` after building and staging the sample. The test changes permissions only on its own temporary directory and checks that the write probe fails. Windows CI runs this test automatically.
+
 ## Conversion and library checks
 
 Install [Calibre](https://calibre-ebook.com/download_windows) in the default location and make sure ebook-convert is on PATH for the conversion tests.
