@@ -36,6 +36,12 @@ function Test-FictionBook {
  Test-Drop @($bad,$book,$r.Output) 'Finished 3 books'
  if ($root.FindName('Detail').Text -ne '1 saved  ·  1 unchanged  ·  1 failed') {throw 'Mixed batch'}
  if (@(Get-ChildItem $dir -Filter *.fb2).Count -ne 5 -or (Get-ChildItem $dir -Filter .rebind-*.tmp -Force)) {throw 'Extra files'}
+ $occupied=New-Item -ItemType Directory -Path "$dir\occupied"
+ $inputBook=Join-Path $occupied 'Novel.fb2'
+ Copy-Item $book $inputBook
+ $existing=New-Item -ItemType Directory -Path "$occupied\Novel (cleaned).fb2"
+ if ([Book]::Clean($inputBook).Output -ne "$occupied\Novel (cleaned) 2.fb2" -or
+     !(Test-Path $existing.FullName -PathType Container)) {throw 'Folder collision'}
  'PASS FB2 spacing, preservation, repeat, errors and mixed batch'
 }
 Test-FictionBook

@@ -17,7 +17,9 @@ Look for `PASS reviewer sample` in the window test log. This confirms the public
 
 Look for `PASS existing cleaned copies preserved` to verify that cleaning the original beside two edited copies creates `Sample (cleaned) 3.epub`. The test compares all three earlier file hashes, checks the new book's furigana and the **Show in folder** target, and checks for leftover files.
 
-The build lists source files explicitly in `src/build.cmd`. Add new files there when they belong in the executable.
+The build lists reusable source files in `src/core.rsp` and application-specific files in `src/build.cmd`. Keep both lists explicit. Run the build from a clean checkout.
+
+`BookCore.cs` handles format selection, archive safety checks and output naming. `WindowCore.cs` handles startup, file selection, drag and drop, and themes. The EPUB pipeline and window layout live in `Book.cs` and `Ui.cs`. The FB2 suite also checks that a folder occupying the first output name is preserved and the next filename is used.
 
 Look for `PASS FB2` in the window test log. The test drops a UTF-16 FictionBook, checks the cleaned XML against the expected book, then exercises a mixed batch. FB2 cleanup skips poems, code, metadata and embedded images. It never inserts HTML ruby elements.
 
