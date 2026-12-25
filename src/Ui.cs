@@ -112,6 +112,8 @@ public partial class MainWindow : Window
             <DockPanel Margin='4,5' ToolTip='{Binding FilePath}'>
               <Button DockPanel.Dock='Right' Content='Show in folder' Padding='10,6' Margin='8,0,0,0'
                       AutomationProperties.Name='{Binding RevealName}' VerticalAlignment='Center' Tag='{Binding Output}' Visibility='{Binding Action}'/>
+              <Button DockPanel.Dock='Right' Content='Retry' Padding='10,6' Margin='8,0,0,0'
+                      AutomationProperties.Name='{Binding RetryName}' VerticalAlignment='Center' Tag='{Binding}' Visibility='{Binding RetryAction}'/>
               <StackPanel>
                 <TextBlock Text='{Binding Name}' FontWeight='SemiBold' TextTrimming='CharacterEllipsis'/>
                 <TextBlock Text='{Binding Status}' FontSize='13' TextWrapping='Wrap'>
@@ -148,6 +150,8 @@ public partial class MainWindow : Window
     {
         var button = e.OriginalSource as Button;
         if (button == null || button.Tag == null) return;
+        var failed = button.Tag as BookRow;
+        if (failed != null) { RetryBook(failed); return; }
         string output = (string)button.Tag;
         try { Process.Start("explorer.exe", "/select,\"" + output + "\""); }
         catch (System.ComponentModel.Win32Exception) { MessageBox.Show(this, output, "Saved book"); }
@@ -171,6 +175,8 @@ public partial class MainWindow : Window
         public string Fixes { get; private set; }
         public bool Saved { get { return Output != null; } }
         public bool Failed { get { return Error != null; } }
+        public Visibility RetryAction { get { return Failed ? Visibility.Visible : Visibility.Collapsed; } }
+        public string RetryName { get { return "Retry " + Name; } }
         public string AccessibleName { get { return Name + ". " + Status; } }
         public string RevealName { get { return "Show cleaned copy of " + Name + " in folder"; } }
         public Visibility Action { get { return Output == null ? Visibility.Collapsed : Visibility.Visible; } }
@@ -201,6 +207,34 @@ public partial class MainWindow : Window
             catch (Exception ex) { row.Error = ex.Message; }
             return row;
         }
+    }
+
+    async void RetryBook(BookRow previous)
+    {
+        int index = results.Items.IndexOf(previous);
+        if (!AllowDrop || !previous.Failed || index < 0) return;
+        AllowDrop = results.IsEnabled = browse.IsEnabled = false;
+        detail.Text = "Retrying " + previous.Name;
+        try
+        {
+            var updated = await Task.Run(() => BookRow.CleanFile(previous.FilePath, previous.Name));
+            results.Items[index] = updated;
+            results.SelectedIndex = index;
+            results.ScrollIntoView(updated);
+            var rows = results.Items.Cast<BookRow>();
+            ShowTotals(results.Items.Count, rows.Count(r => r.Saved), rows.Count(r => r.Failed));
+            detail.ToolTip = detail.Text;
+        }
+        finally
+        {
+            AllowDrop = results.IsEnabled = browse.IsEnabled = true;
+            results.Focus();
+        }
+    }
+
+    void ShowTotals(int completed, int saved, int failed)
+    {
+        detail.Text = String.Format("{0} saved  ·  {1} unchanged  ·  {2} failed", saved, completed - saved - failed, failed);
     }
 
     async void Clean(string[] files)
@@ -266,7 +300,7 @@ public partial class MainWindow : Window
                 int completed = results.Items.Count;
                 heading.Text = stopRequested ? String.Format("Stopped after {0} of {1} books", completed, paths.Length)
                                              : "Finished " + paths.Length + " books";
-                detail.Text = String.Format("{0} saved  ·  {1} unchanged  ·  {2} failed", saved, completed - saved - failed, failed);
+                ShowTotals(completed, saved, failed);
                 results.ScrollIntoView(results.Items[0]);
             }
             glyph.Data = Geometry.Parse(failed > 0 ? "M69,54 V61 M69,65 V66" : "M63,60 L67,64 L75,56");

@@ -18,7 +18,14 @@ public partial class MainWindow : Window
     readonly TextBlock heading, detail;
     readonly Button theme;
     bool dark;
-    static readonly string ThemeFile = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppName, "theme.txt");
+    static partial void ChooseThemeFile(ref string path);
+
+    static string ThemePath()
+    {
+        string path = null;
+        ChooseThemeFile(ref path);
+        return path ?? System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppName, "theme.txt");
+    }
     readonly ProgressBar progress;
     readonly ListBox results;
 
@@ -46,8 +53,9 @@ public partial class MainWindow : Window
         heading = (TextBlock)root.FindName("Heading");
         detail = (TextBlock)root.FindName("Detail");
         theme = (Button)root.FindName("Theme");
-        if (Application.Current != null)
-            try { dark = File.Exists(ThemeFile) && File.ReadAllText(ThemeFile) == "dark"; }
+        string themeFile = Application.Current == null ? null : ThemePath();
+        if (themeFile != null)
+            try { dark = File.Exists(themeFile) && File.ReadAllText(themeFile) == "dark"; }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
         SourceInitialized += delegate { SetTitleBar(); };
@@ -55,10 +63,10 @@ public partial class MainWindow : Window
         theme.Click += delegate {
             dark = !dark;
             ApplyTheme();
-            if (Application.Current == null) return;
+            if (themeFile == null) return;
             try {
-                Directory.CreateDirectory(System.IO.Path.GetDirectoryName(ThemeFile));
-                File.WriteAllText(ThemeFile, dark ? "dark" : "light");
+                Directory.CreateDirectory(System.IO.Path.GetDirectoryName(themeFile));
+                File.WriteAllText(themeFile, dark ? "dark" : "light");
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }

@@ -37,7 +37,15 @@
 2. Drop your EPUBs onto the window or select **Choose books**.
 3. Select **Show in folder** to find the cleaned copy beside the original. For example, `Novel.epub` becomes `Novel (cleaned).epub`.
 
-If a book needs no changes, Rebind skips the copy. If one file fails, the rest of the batch keeps going.
+If a book needs no changes, Rebind skips the copy. If one file fails, the rest of the batch keeps going. In the development build, fix the problem and choose **Retry** beside the failed book. Rebind checks the same file again and leaves the other results alone.
+
+## Taking Rebind to another PC
+
+In the development build, the portable app creates `Rebind.theme.txt` beside `Rebind.exe` the first time you change the theme. Close Rebind and move both files together to keep your preference. To reset it, delete the theme file. Each folder has its own setting. If the folder is read-only, theme changes last only until you close Rebind. You can still clean books in a writable folder.
+
+Older portable versions used local app data. The new portable build starts in light mode unless you bring a theme file. It leaves the old preference untouched. The Microsoft Store version continues using your Windows profile.
+
+Rebind stages cleaned copies beside your books. Kindle conversion still requires Calibre on each PC. The portable build also puts the intermediate EPUB beside the book. See [files and cleanup](docs/privacy.md#files-on-your-computer) for details.
 
 ## What changes
 
