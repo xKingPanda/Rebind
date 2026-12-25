@@ -4,7 +4,7 @@ Pull requests and pushes to `main` run the [Windows workflow](https://github.com
 
 ## Publish an update
 
-1. In a pull request, update both versions in `src/App.cs` to a higher version such as `1.4.0.0`. Keep the fourth number zero. Run the [manual release checks](../docs/development.md) and record the results in the PR.
+1. In a pull request, update both versions in `src/App.cs` to a higher version. Keep the fourth number zero. Run the [manual release checks](../docs/development.md) and record the results in the PR.
 2. Merge after **Build and test Rebind** passes. Confirm the same check on `main`.
 3. [Create a release](https://github.com/xKingPanda/Rebind/releases/new) from that commit. Include user-facing changes and leave the assets empty. Publish using the matching tag below.
 
@@ -15,6 +15,8 @@ Pull requests and pushes to `main` run the [Windows workflow](https://github.com
 | Stable release such as `v1.4.0` | Portable EXE and SHA-256 checksum | Submit for certification and publish after approval |
 
 Prerelease suffixes are `alpha.N`, `beta.N` or `rc.N` with a positive sequence number. Mark these releases as prereleases on GitHub. A tag must match the compiled version and point to a commit on main. The portable file is unsigned. The MSIX is for Partner Center only.
+
+The [1.4.0 checklist](../docs/releases/1.4.0.md) covers the release notes and the choice between automated submission with the existing listing and a manual listing update.
 
 ## Configure Store access
 

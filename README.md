@@ -76,7 +76,7 @@ For Kindle, add the cleaned EPUB to [Calibre](https://calibre-ebook.com/download
 | Stage | Work |
 | --- | --- |
 | [Launch follow-up](https://github.com/xKingPanda/Rebind/milestone/1) | Share English and Japanese examples with readers and review first-book feedback. |
-| [v1.4.0](https://github.com/xKingPanda/Rebind/milestone/2) | Windows builds now test repeated cleanup against previously saved copies. |
+| [v1.4.0](https://github.com/xKingPanda/Rebind/milestone/2) | [Release candidate](docs/releases/1.4.0.md) with FB2 and HTML cleanup, single-book retries and portable settings. |
 
 ## Help and development
 
