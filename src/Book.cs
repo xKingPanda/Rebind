@@ -23,10 +23,11 @@ public static class Book
     {
         path = Path.GetFullPath(path);
         string ext = Path.GetExtension(path).ToLowerInvariant();
+        if (IsPageExtension(ext)) return HtmlBook.Clean(path);
         if (ext == ".fb2") return FictionBook.Clean(path);
         bool kindle = ext == ".azw3" || ext == ".azw" || ext == ".mobi";
         if (!kindle && ext != ".epub")
-            throw new InvalidDataException("Choose an EPUB, FB2, AZW, AZW3 or MOBI file.");
+            throw new InvalidDataException("Choose an EPUB, FB2, HTML, HTM, XHTML, AZW, AZW3 or MOBI file.");
         string folder = Path.GetDirectoryName(path);
         string stage = Path.Combine(folder, ".rebind-" + Guid.NewGuid().ToString("N") + ".tmp");
         string converted = kindle ? Path.Combine(Path.GetTempPath(), "Rebind-" + Guid.NewGuid().ToString("N") + ".epub") : null;

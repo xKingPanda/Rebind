@@ -82,7 +82,7 @@ public class MainWindow : Window
       </Canvas>
       <StackPanel Grid.Row='1'>
         <TextBlock x:Name='Heading' Text='Drop books here' TextAlignment='Center' FontSize='23' FontWeight='SemiBold'/>
-        <TextBlock x:Name='Detail' Text='Clean up EPUB and FB2 books.&#10;AZW, AZW3 and MOBI require Calibre.' Foreground='{DynamicResource Muted}' TextAlignment='Center' TextWrapping='Wrap' Margin='0,6,0,0' MaxHeight='64' TextTrimming='CharacterEllipsis'/>
+        <TextBlock x:Name='Detail' Text='Clean up EPUB, FB2 and HTML books.&#10;AZW, AZW3 and MOBI require Calibre.' Foreground='{DynamicResource Muted}' TextAlignment='Center' TextWrapping='Wrap' Margin='0,6,0,0' MaxHeight='64' TextTrimming='CharacterEllipsis'/>
         <ProgressBar x:Name='Progress' AutomationProperties.Name='Books processed' Height='4' Width='190' Margin='0,14,0,8' Visibility='Collapsed' Foreground='#5546CF'/>
       </StackPanel>
       <ListBox x:Name='Results' Grid.Row='2' Margin='0,12,0,0' Visibility='Collapsed'
@@ -221,7 +221,7 @@ public class MainWindow : Window
     void ChooseBooks()
     {
         if (!AllowDrop) return;
-        var dialog = new OpenFileDialog { Title = "Choose books", Multiselect = true, Filter = "Ebooks|*.epub;*.fb2;*.azw;*.azw3;*.mobi" };
+        var dialog = new OpenFileDialog { Title = "Choose books", Multiselect = true, Filter = "Ebooks|*.epub;*.fb2;*.html;*.htm;*.xhtml;*.azw;*.azw3;*.mobi" };
         if (dialog.ShowDialog(this) == true) Clean(dialog.FileNames);
     }
 
@@ -372,7 +372,7 @@ public class MainWindow : Window
                 }
                 else if (row.Output != null)
                 {
-                    heading.Text = Path.GetExtension(row.Output) == ".fb2" ? "Your FB2 is ready" : "Your EPUB is ready";
+                    heading.Text = "Your " + Path.GetExtension(row.Output).Substring(1).ToUpperInvariant() + " is ready";
                     detail.Text = Path.GetFileName(row.Output) + "\n" + row.Fixes;
                     reveal.Tag = row.Output;
                     reveal.Visibility = Visibility.Visible;

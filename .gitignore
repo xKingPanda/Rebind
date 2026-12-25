@@ -4,6 +4,9 @@
 *.epub
 *.fb2
 *.fb2.zip
+*.html
+*.htm
+*.xhtml
 !store/Sample.epub
 *.azw*
 *.mobi

@@ -71,15 +71,7 @@ static class TextFix
                 var left = br.PreviousNode as XText;
                 var next = br.NextNode as XText;
                 if (left == null || next == null || left is XCData || next is XCData) continue;
-                if (IsBrokenLine(left, next)) left.Value += next.Value;
-                else if (english && EnglishEnd.IsMatch(left.Value) && EnglishContinuation.IsMatch(next.Value)
-                    && (left.Value.Contains(" ") || next.Value.Contains(" ") || left.Value.EndsWith("-", StringComparison.Ordinal)))
-                {
-                    string line = left.Value.TrimEnd(' ', '\r', '\n', '\t');
-                    string separator = line.EndsWith("-", StringComparison.Ordinal) || line.EndsWith("\u00ad", StringComparison.Ordinal) ? "" : " ";
-                    left.Value = line + separator + next.Value.TrimStart(' ', '\r', '\n', '\t');
-                }
-                else continue;
+                if (!JoinLine(left, next, english)) continue;
                 next.Remove();
                 br.Remove();
                 result.Spacing++;
@@ -131,6 +123,20 @@ static class TextFix
             result.Spacing++;
             return m.Groups["extra"].Success ? "" : " ";
         });
+    }
+
+    internal static bool JoinLine(XText left, XText next, bool english)
+    {
+        if (IsBrokenLine(left, next)) left.Value += next.Value;
+        else if (english && EnglishEnd.IsMatch(left.Value) && EnglishContinuation.IsMatch(next.Value)
+            && (left.Value.Contains(" ") || next.Value.Contains(" ") || left.Value.EndsWith("-", StringComparison.Ordinal)))
+        {
+            string line = left.Value.TrimEnd(' ', '\r', '\n', '\t');
+            string separator = line.EndsWith("-", StringComparison.Ordinal) || line.EndsWith("\u00ad", StringComparison.Ordinal) ? "" : " ";
+            left.Value = line + separator + next.Value.TrimStart(' ', '\r', '\n', '\t');
+        }
+        else return false;
+        return true;
     }
 
     static bool IsBrokenLine(XText left, XText right)
