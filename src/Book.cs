@@ -23,9 +23,10 @@ public static class Book
     {
         path = Path.GetFullPath(path);
         string ext = Path.GetExtension(path).ToLowerInvariant();
+        if (ext == ".fb2") return FictionBook.Clean(path);
         bool kindle = ext == ".azw3" || ext == ".azw" || ext == ".mobi";
         if (!kindle && ext != ".epub")
-            throw new InvalidDataException("Choose an EPUB, AZW, AZW3 or MOBI file.");
+            throw new InvalidDataException("Choose an EPUB, FB2, AZW, AZW3 or MOBI file.");
         string folder = Path.GetDirectoryName(path);
         string stage = Path.Combine(folder, ".rebind-" + Guid.NewGuid().ToString("N") + ".tmp");
         string converted = kindle ? Path.Combine(Path.GetTempPath(), "Rebind-" + Guid.NewGuid().ToString("N") + ".epub") : null;
@@ -80,18 +81,23 @@ public static class Book
             if (!kindle && result.Readings + result.Spacing == 0) return result;
             using (var file = File.OpenRead(stage))
             using (var check = OpenBook(file)) Verify(check);
-            string stem = Path.Combine(folder, Path.GetFileNameWithoutExtension(path) + " (cleaned)");
-            for (int n = 1; ; n++)
-            {
-                result.Output = stem + (n == 1 ? "" : " " + n) + ".epub";
-                try { File.Move(stage, result.Output); return result; }
-                catch (IOException) { if (!File.Exists(result.Output)) throw; }
-            }
+            return SaveCopy(path, stage, ".epub", result);
         }
         finally
         {
             File.Delete(stage);
             if (kindle) File.Delete(converted);
+        }
+    }
+
+    internal static Result SaveCopy(string path, string stage, string extension, Result result)
+    {
+        string stem = Path.Combine(Path.GetDirectoryName(path), Path.GetFileNameWithoutExtension(path) + " (cleaned)");
+        for (int n = 1; ; n++)
+        {
+            result.Output = stem + (n == 1 ? "" : " " + n) + extension;
+            try { File.Move(stage, result.Output); return result; }
+            catch (IOException) { if (!File.Exists(result.Output)) throw; }
         }
     }
 
