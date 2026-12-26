@@ -75,7 +75,9 @@ jobs:
     needs: [test, portable]
     if: >-
       !cancelled() && needs.test.result == 'success' &&
-      ((github.event_name == 'release' && !github.event.release.prerelease && needs.portable.result == 'success') ||
+      ((github.event_name == 'release' && !github.event.release.prerelease &&
+        !contains(github.event.release.body, '<!-- portable-only -->') &&
+        needs.portable.result == 'success') ||
       (github.event_name == 'workflow_dispatch' && inputs.check_store && github.ref == 'refs/heads/main'))
     runs-on: windows-2025
     timeout-minutes: 15
