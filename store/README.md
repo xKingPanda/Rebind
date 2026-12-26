@@ -13,6 +13,9 @@ Pull requests and pushes to `main` run the [Windows workflow](https://github.com
 | Pull request, push to main or manual build | Actions artifact for 14 days | No submission |
 | Prerelease such as `v1.4.0-beta.1` | Portable EXE and SHA-256 checksum | Skipped |
 | Stable release such as `v1.4.0` | Portable EXE and SHA-256 checksum | Submit for certification and publish after approval |
+| Stable release with `<!-- portable-only -->` in the release notes | Portable EXE and SHA-256 checksum | Skipped |
+
+If you submitted the same version in Partner Center, include the exact comment `<!-- portable-only -->` on its own line in the GitHub release notes **before publishing**. Check that the portable files are attached and the Microsoft Store job is skipped. Editing the notes afterward cannot stop a running submission.
 
 Prerelease suffixes are `alpha.N`, `beta.N` or `rc.N` with a positive sequence number. Mark these releases as prereleases on GitHub. A tag must match the compiled version and point to a commit on main. The portable file is unsigned. The MSIX is for Partner Center only.
 
