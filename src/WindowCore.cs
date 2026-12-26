@@ -100,7 +100,7 @@ public partial class MainWindow : Window
     void ChooseBooks()
     {
         if (!AllowDrop) return;
-        var dialog = new OpenFileDialog { Title = "Choose books", Multiselect = true, Filter = "Ebooks|*.epub;*.fb2;*.html;*.htm;*.xhtml" };
+        var dialog = new OpenFileDialog { Title = "Choose books", Multiselect = true, Filter = BookFilter };
         if (dialog.ShowDialog(this) == true) Clean(dialog.FileNames);
     }
 
