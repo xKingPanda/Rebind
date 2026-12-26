@@ -2,6 +2,16 @@ $ErrorActionPreference='Stop'
 [void][Reflection.Assembly]::LoadFrom((Resolve-Path "$PSScriptRoot\..\Rebind.exe"))
 $dir=New-Item -ItemType Directory -Path (Join-Path $env:TEMP ("Rebind-negative-"+[guid]::NewGuid()))
 try {
+ foreach ($ext in 'azw','AZW3','mobi') {
+    $file="$dir\unsupported.$ext"
+    [IO.File]::WriteAllText($file,'original')
+    $original=(Get-FileHash $file).Hash
+    try { [void][Book]::Clean($file); throw "Accepted $ext" }
+    catch [IO.InvalidDataException] { if ($_.Exception.Message -notlike '*Unsupported format*') {throw} }
+    if ((Get-FileHash $file).Hash -ne $original -or @(Get-ChildItem $dir -Force).Count -ne 1) {throw "Modified $ext"}
+    Remove-Item -LiteralPath $file
+    "PASS unsupported $ext"
+ }
  foreach ($case in 'broken','incomplete','duplicate','signed','encrypted','invalid-xml','deep','bad-package','wrong-package','bad-container','unknown-encryption') {
     $file="$dir\$case.epub"
     if ($case -eq 'broken') { [IO.File]::WriteAllText($file,'invalid') }

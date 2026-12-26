@@ -62,6 +62,6 @@ The script compiles a private copy of the source, validates the MSIX with MakeAp
 
 ## Check the live release
 
-Install from the Store on a clean Windows profile. Launch from Start, drop in Sample.epub, and check **Show in folder**. Confirm that the original remains and that the cleaned copy needs no further edits. Test the optional Calibre integration separately. Check theme persistence after closing and reopening the app.
+Install from the Store on a clean Windows profile. Launch from Start, drop in Sample.epub, and check **Show in folder**. Confirm that the original remains and that the cleaned copy needs no further edits. Check that unsupported formats leave the source untouched. Check theme persistence after closing and reopening the app.
 
 For updates, increase the version in `src/App.cs` and keep the fourth component zero. Reuse the same product identity.

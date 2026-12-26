@@ -14,7 +14,7 @@ The Microsoft Store app and earlier portable versions save your theme in `Rebind
 
 ## Other programs
 
-For AZW, AZW3, and MOBI files, Rebind passes the book path and a temporary output path to your separate installation of Calibre. Calibre writes an intermediate `Rebind-<unique ID>.epub` beside the book in the development portable build, or in the Windows temporary folder for the Store app and older portable versions. Rebind tries to delete it after success or failure. Windows and Calibre can create and manage other files independently. EPUB input skips Calibre entirely.
+This build processes supported files directly. It does not launch a converter or send books to a device. Older builds may invoke Calibre for Kindle formats.
 
 When you select **Show in folder**, Rebind passes the saved file path to Windows File Explorer.
 

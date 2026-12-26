@@ -9,16 +9,14 @@ using System.Xml.Linq;
 
 public static partial class Book
 {
-    static Result CleanEpub(string path, bool kindle)
+    static Result CleanEpub(string path)
     {
         string folder = Path.GetDirectoryName(path);
         string stage = Path.Combine(folder, ".rebind-" + Guid.NewGuid().ToString("N") + ".tmp");
-        string converted = kindle ? Path.Combine(App.Portable ? folder : Path.GetTempPath(), "Rebind-" + Guid.NewGuid().ToString("N") + ".epub") : null;
         var result = new Result();
         try
         {
-            if (kindle) ConvertBook(path, converted);
-            using (var file = File.OpenRead(kindle ? converted : path))
+            using (var file = File.OpenRead(path))
             using (var input = OpenBook(file))
             {
                 Verify(input);
@@ -62,15 +60,14 @@ public static partial class Book
                 }
             }
             if (result.Chapters == 0) throw new InvalidDataException("No readable HTML chapters found. Try a reflowable EPUB.");
-            if (!kindle && result.Readings + result.Spacing == 0) return result;
+            if (result.Readings + result.Spacing == 0) return result;
             using (var file = File.OpenRead(stage))
             using (var check = OpenBook(file)) Verify(check);
             return SaveCopy(path, stage, ".epub", result);
         }
         finally
         {
-            try { File.Delete(stage); }
-            finally { if (kindle) File.Delete(converted); }
+            File.Delete(stage);
         }
     }
 
@@ -102,7 +99,7 @@ public static partial class Book
             }
             catch (Exception ex)
             {
-                throw new InvalidDataException("Cannot parse " + name + ". Try converting the original to EPUB in Calibre first.", ex);
+                throw new InvalidDataException("Cannot parse " + name + ". Try a fresh copy of the original EPUB.", ex);
             }
         }
         int before = result.Readings + result.Spacing;

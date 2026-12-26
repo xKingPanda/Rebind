@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -25,10 +24,9 @@ public static partial class Book
         string ext = Path.GetExtension(path).ToLowerInvariant();
         if (IsPageExtension(ext)) return HtmlBook.Clean(path);
         if (ext == ".fb2") return FictionBook.Clean(path);
-        bool kindle = ext == ".azw3" || ext == ".azw" || ext == ".mobi";
-        if (!kindle && ext != ".epub")
-            throw new InvalidDataException("Choose an EPUB, FB2, HTML, HTM, XHTML, AZW, AZW3 or MOBI file.");
-        return CleanEpub(path, kindle);
+        if (ext != ".epub")
+            throw new InvalidDataException("Unsupported format. Choose an EPUB, FB2, HTML, HTM or XHTML file.");
+        return CleanEpub(path);
     }
 
     internal static Result SaveCopy(string path, string stage, string extension, Result result, string suffix = " (cleaned)")
@@ -39,20 +37,6 @@ public static partial class Book
             result.Output = stem + (n == 1 ? "" : " " + n) + extension;
             try { File.Move(stage, result.Output); return result; }
             catch (IOException) { if (!File.Exists(result.Output) && !Directory.Exists(result.Output)) throw; }
-        }
-    }
-
-    static void ConvertBook(string path, string dest)
-    {
-        string exe = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Calibre2", "ebook-convert.exe");
-        if (!File.Exists(exe)) throw new InvalidOperationException("Install Calibre in Program Files or drop an EPUB instead.");
-        var info = new ProcessStartInfo(exe, "\"" + path + "\" \"" + dest + "\" --epub-version 3")
-        { UseShellExecute = false, CreateNoWindow = true };
-        using (var process = Process.Start(info))
-        {
-            process.WaitForExit();
-            if (process.ExitCode != 0 || !File.Exists(dest))
-                throw new InvalidDataException("Calibre could not convert this book. Try a DRM-free, reflowable copy.");
         }
     }
 
