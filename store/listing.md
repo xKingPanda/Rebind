@@ -18,7 +18,7 @@ In English prose, Rebind removes extra spaces and joins lines that break mid-sen
 
 Rebind saves corrected copies beside your originals and skips books that need no changes. Select Show in folder to find a copy. If a book fails, fix the problem and choose Retry beside it.
 
-EPUB cleanup and spacing fixes for uncompressed FB2 and well-formed UTF-8 HTML, HTM and XHTML files need no extra software. Furigana formatting applies to EPUB output. To convert DRM-free AZW, AZW3 or MOBI books to EPUB, install Calibre separately in its default Windows folder. Conversion can change images or layout. Check a few pages for ambiguous readings and intentional line breaks.
+EPUB cleanup and spacing fixes for uncompressed FB2 and well-formed UTF-8 HTML, HTM and XHTML files need no extra software. Furigana formatting applies to EPUB output. AZW, AZW3 and MOBI input is no longer supported. Check a few pages for ambiguous readings and intentional line breaks.
 
 ## Product features
 
@@ -47,15 +47,15 @@ Attach [Sample.epub](Sample.epub) to the certification notes if the form accepts
 
 ### Notes for testers
 
-No account, internet connection, or Calibre installation is needed to clean an EPUB.
+No account, internet connection or additional software is needed to clean an EPUB.
 
 1. Save Sample.epub in a new, empty folder under Documents.
 2. Launch Rebind from Start. Select Choose books and open Sample.epub. Expect "Your EPUB is ready".
 3. Select Show in folder. File Explorer should select Sample (cleaned).epub alongside Sample.epub.
 4. Drag Sample (cleaned).epub from File Explorer onto Rebind. Expect "No changes found". The folder should still contain just the two books.
 
-Calibre is optional. Rebind uses it only for DRM-free AZW, AZW3, and MOBI input. Without Calibre, these files produce a message explaining how to proceed.
+Unsupported files show an error and remain unchanged.
 
 ### Justification for [runFullTrust](https://learn.microsoft.com/windows/apps/package-and-deploy/app-capability-declarations)
 
-Rebind runs as a WPF desktop application under the signed-in user's account. It uses .NET Framework file APIs to read selected books, stage changes, and save corrected copies beside the originals. Show in folder opens File Explorer with the output selected. For optional AZW, AZW3, or MOBI conversion, Rebind launches the user's installed Calibre converter at `%ProgramFiles%\Calibre2\ebook-convert.exe`. Rebind does not request administrator privileges or install background services.
+Rebind runs as a WPF desktop application under the signed-in user's account. It uses .NET Framework file APIs to read selected books, stage changes, and save corrected copies beside the originals. Show in folder opens File Explorer with the output selected. Rebind does not request administrator privileges or install background services.

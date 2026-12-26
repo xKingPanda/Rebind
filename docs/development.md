@@ -30,7 +30,7 @@ Look for `PASS HTML` to verify standalone HTML, HTM and XHTML. These tests compa
 
 The window test also creates EPUBs with English and Japanese paragraphs. It checks spacing, line breaks, ruby, image bytes, repeated cleanup and theme changes. It simulates file drops and startup arguments, including duplicates and a damaged book between valid files. The rejection tests cover malformed, encrypted and signed files.
 
-Run Calibre conversions and private library checks locally. For a release, also [test the installed Store app](../store/README.md#check-the-live-release) to verify Start menu activation, File Explorer selection and theme persistence across launches.
+Run private library checks locally. For a release, also [test the installed Store app](../store/README.md#check-the-live-release) to verify Start menu activation, File Explorer selection and theme persistence across launches.
 
 To start a batch from PowerShell, pass each book as a separate argument.
 
@@ -44,15 +44,12 @@ On a disposable GitHub-hosted Windows runner, the Store build tests a separately
 
 To exercise portable preferences with a directory that actually blocks new files, run `pwsh -NoProfile -File tests/portable.ps1 -CheckDirectory` after building and staging the sample. The test changes permissions only on its own temporary directory and checks that the write probe fails. Windows CI runs this test automatically.
 
-## Conversion and library checks
-
-Install [Calibre](https://calibre-ebook.com/download_windows) in the default location and make sure ebook-convert is on PATH for the conversion tests.
+## Local library checks
 
 ```powershell
-.\tests\calibre.ps1
-.\tests\library.ps1 -Folder 'C:\Books' -Convert
+.\tests\library.ps1 -Folder 'C:\Books'
 ```
 
-The library check uses temporary copies of EPUB files. It skips filenames containing `(cleaned)`. Omit `-Convert` to test EPUB cleanup alone.
+The library check uses temporary copies of EPUB files. It skips filenames containing `(cleaned)`.
 
-Each row reports HTML files, reading fixes and spacing fixes. The test checks original file hashes, resources, references and text apart from whitespace and reading delimiters. It runs cleanup again to catch repeated edits. The optional AZW3 round trip compares the reading strings. Inspect the layout and the position of readings on your device separately.
+Each row reports HTML files, reading fixes and spacing fixes. The test checks original file hashes, resources, references and text apart from whitespace and reading delimiters. It runs cleanup again to catch repeated edits.

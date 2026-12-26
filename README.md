@@ -45,7 +45,7 @@ In the development build, the portable app creates `Rebind.theme.txt` beside `Re
 
 Older portable versions used local app data. The new portable build starts in light mode unless you bring a theme file. It leaves the old preference untouched. The Microsoft Store version continues using your Windows profile.
 
-Rebind stages cleaned copies beside your books. Kindle conversion still requires Calibre on each PC. The portable build also puts the intermediate EPUB beside the book. See [files and cleanup](docs/privacy.md#files-on-your-computer) for details.
+Rebind stages cleaned copies beside your books. See [files and cleanup](docs/privacy.md#files-on-your-computer) for details.
 
 ## What changes
 
@@ -63,11 +63,10 @@ Rebind turns readings already in the text into furigana. Your ebook reader contr
 | Input | What you need |
 | --- | --- |
 | EPUB | Just Rebind. It preserves the original image files. |
-| FictionBook 2 (.fb2), development build only | Fix English and Japanese prose spacing directly in a separate UTF-8 FB2 copy. No Calibre required. Compressed FB2 archives are unsupported. |
+| FictionBook 2 (.fb2), development build only | Fix English and Japanese prose spacing directly in a separate UTF-8 FB2 copy. Compressed FB2 archives are unsupported. |
 | HTML, HTM and XHTML, development build only | Fix spacing and broken lines in UTF-8 paragraphs. Use complete pages with explicit html and body tags and balanced elements. Rebind keeps the extension and leaves linked files in place. |
-| DRM-free AZW, AZW3 or MOBI | Install [Calibre](https://calibre-ebook.com/download_windows) in its default Windows folder. Conversion to EPUB can change the layout or images. |
 
-For Kindle, add the cleaned EPUB to [Calibre](https://calibre-ebook.com/download_windows) and send it to your device.
+AZW, AZW3 and MOBI files are unsupported in this build. Rebind leaves them unchanged.
 
 ## Roadmap
 

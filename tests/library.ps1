@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$Folder,[switch]$Convert)
+param([Parameter(Mandatory)][string]$Folder)
 $ErrorActionPreference='Stop'
 $failed=0
 $books=Get-ChildItem -LiteralPath $Folder -Filter *.epub -File | Where-Object { $_.Name -notmatch '\(cleaned\)' }
@@ -64,21 +64,11 @@ try {
    } finally {$before.Dispose();$after.Dispose()}
    $html=Get-AllHtml $output
    $rt=@(Get-Readings $html)
-   $roundtrip='skipped'
-   if($Convert){
-    & ebook-convert $output "$dir\kindle.azw3" 2>&1 | Out-Null
-    if($LASTEXITCODE){throw 'AZW3 conversion failed'}
-    & ebook-convert "$dir\kindle.azw3" "$dir\returned.epub" --epub-version 3 2>&1 | Out-Null
-    if($LASTEXITCODE){throw 'EPUB return failed'}
-    $returned=@(Get-Readings (Get-AllHtml "$dir\returned.epub"))
-    $roundtrip=$returned.Count
-    if (($rt|Sort-Object -CaseSensitive) -join '|' -cne (($returned|Sort-Object -CaseSensitive) -join '|')){throw "Readings differ $($rt.Count) vs $roundtrip"}
-   }
-   "PASS $name $counts ruby=$($rt.Count) roundtrip=$roundtrip"
+   "PASS $name $counts ruby=$($rt.Count)"
   } catch { $failed++; "FAIL $name $($_.Exception.Message)" }
   finally {
    if((Get-FileHash -LiteralPath $book.FullName).Hash -ne $hash){throw "Original changed $name"}
-   Get-ChildItem -LiteralPath $dir.FullName -File | Where-Object Extension -In '.epub','.azw3' | Remove-Item
+   Get-ChildItem -LiteralPath $dir.FullName -File | Where-Object Extension -eq '.epub' | Remove-Item
   }
  }
  if ($failed) {throw "$failed book checks failed"}

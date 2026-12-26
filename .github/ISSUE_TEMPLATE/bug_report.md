@@ -18,4 +18,4 @@ List the steps. Mention whether it happens with the sample EPUB.
 
 - Rebind version and installation method (Microsoft Store or portable)
 - Windows version
-- Input format, reader and Calibre version, if relevant
+- Input format and reader, if relevant

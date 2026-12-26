@@ -82,7 +82,7 @@ public partial class MainWindow : Window
       </Canvas>
       <StackPanel Grid.Row='1'>
         <TextBlock x:Name='Heading' Text='Drop books here' TextAlignment='Center' FontSize='23' FontWeight='SemiBold'/>
-        <TextBlock x:Name='Detail' Text='Clean up EPUB, FB2 and HTML books.&#10;AZW, AZW3 and MOBI require Calibre.' Foreground='{DynamicResource Muted}' TextAlignment='Center' TextWrapping='Wrap' Margin='0,6,0,0' MaxHeight='64' TextTrimming='CharacterEllipsis'/>
+        <TextBlock x:Name='Detail' Text='Clean up EPUB, FB2 and HTML books.' Foreground='{DynamicResource Muted}' TextAlignment='Center' TextWrapping='Wrap' Margin='0,6,0,0' MaxHeight='64' TextTrimming='CharacterEllipsis'/>
         <ProgressBar x:Name='Progress' AutomationProperties.Name='Books processed' Height='4' Width='190' Margin='0,14,0,8' Visibility='Collapsed' Foreground='#5546CF'/>
       </StackPanel>
       <ListBox x:Name='Results' Grid.Row='2' Margin='0,12,0,0' Visibility='Collapsed'
@@ -159,7 +159,7 @@ public partial class MainWindow : Window
 
     static string Summary(Result result)
     {
-        if (result.Spacing == 0 && result.Readings == 0) return "Converted to EPUB";
+        if (result.Spacing == 0 && result.Readings == 0) return "No changes found";
         var fixes = new System.Collections.Generic.List<string>();
         if (result.Spacing > 0) fixes.Add(result.Spacing + (result.Spacing == 1 ? " spacing fix" : " spacing fixes"));
         if (result.Readings > 0) fixes.Add(result.Readings + (result.Readings == 1 ? " furigana fix" : " furigana fixes"));
