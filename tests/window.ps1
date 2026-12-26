@@ -1,6 +1,8 @@
 . "$PSScriptRoot\check.ps1"
 $window=[MainWindow]::new($null)
 $root=$window.Content
+$filter = [MainWindow].GetField('BookFilter','NonPublic,Static').GetRawConstantValue().Split('|')
+if ($filter.Count -ne 8 -or $filter[1] -ne ($filter[3,5,7] -join ';')) {throw 'Inconsistent book filters'}
 $size=[Windows.Size]::new(528,441)
 function Save-View($name) {
  $root.Measure($size)
@@ -154,6 +156,8 @@ if ($list.Items.Count -or $list.Visibility -ne 'Collapsed' -or $root.FindName('R
 $window.Close()
 $window=[MainWindow]::new([string[]]@($broken,$anchors))
 $root=$window.Content
+$filter = [MainWindow].GetField('BookFilter','NonPublic,Static').GetRawConstantValue().Split('|')
+if ($filter.Count -ne 8 -or $filter[1] -ne ($filter[3,5,7] -join ';')) {throw 'Inconsistent book filters'}
 $window.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.FrameworkElement]::LoadedEvent))
 Wait-Cleanup 'Finished 2 books'
 if ($root.FindName('Detail').Text -ne '1 saved  ·  0 unchanged  ·  1 failed') {throw 'Startup batch'}

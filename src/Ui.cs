@@ -144,6 +144,8 @@ public partial class MainWindow : Window
   </StackPanel>
 </Grid>";
 
+    const string BookFilter = "Ebooks|*.epub;*.fb2;*.html;*.htm;*.xhtml" +
+        "|EPUB|*.epub|FictionBook|*.fb2|HTML|*.html;*.htm;*.xhtml";
     const string AppName = "Rebind";
 
     void ShowOutput(object sender, RoutedEventArgs e)
