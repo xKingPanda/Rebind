@@ -42,6 +42,24 @@ function Invoke-Button($process, $label) {
     $button = Find-Element $process $label
     $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
+function Test-Reveal($process, $path) {
+    $shell = New-Object -ComObject Shell.Application
+    Invoke-Button $process 'Show in folder'
+    $limit = [DateTime]::UtcNow.AddSeconds(15)
+    do {
+        Start-Sleep -Milliseconds 250
+        foreach ($folder in $shell.Windows()) {
+            if ($folder.Document.Folder.Self.Path -ne (Split-Path -Parent $path)) { continue }
+            $items = $folder.Document.SelectedItems()
+            if ($items.Count -eq 1 -and $items.Item(0).Path -eq $path) {
+                $folder.Quit()
+                Write-Host 'PASS File Explorer selected the saved sample beside the original'
+                return
+            }
+        }
+    } while ([DateTime]::UtcNow -lt $limit)
+    throw 'File Explorer did not select the cleaned copy.'
+}
 $work = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\rebind-$([guid]::NewGuid())"
 $copy = Join-Path $work.FullName 'test.msix'
 Copy-Item -LiteralPath $Package -Destination $copy
@@ -74,7 +92,7 @@ try {
                 Invoke-Button $process 'Next example'
                 $null = Find-Element $process 'Furigana'
                 Invoke-Button $process 'Back to results'
-                $null = Find-Element $process 'Show in folder'
+                Test-Reveal $process $cleaned
                 $savedHash = (Get-FileHash -LiteralPath $cleaned).Hash
             } else {
                 $null = Find-Element $process 'No changes found'
