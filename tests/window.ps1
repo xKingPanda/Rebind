@@ -169,6 +169,14 @@ if ([Windows.Automation.AutomationProperties]::GetName($root.FindName('Retry')))
     throw 'Long example lost the repair or the excerpt boundary'
  }
  if ($root.FindName('Pages').Visibility -ne 'Collapsed') {throw 'Pagination on a single example'}
+ $edge="$dir\threshold.html"
+ $sentence=('The train '*17)+'went  home.'
+ [IO.File]::WriteAllText($edge,"<html><body><p>$sentence</p></body></html>")
+ Test-Drop $edge 'Your HTML is ready'
+ Invoke-Button $root.FindName('Compare')
+ $excerpt=$root.FindName('Before').Text
+ if (!$excerpt.StartsWith('…') -or !$excerpt.EndsWith('went  home.') -or
+     $excerpt.Replace('went  home.','went home.') -cne $root.FindName('After').Text) {throw 'Mismatched excerpt boundaries'}
  $fb="$dir\comparison.fb2"
  [IO.File]::WriteAllText($fb,'<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><body><section><p>The  train arrived .</p></section></body></FictionBook>')
  Test-Drop $fb 'Your FB2 is ready'
@@ -190,6 +198,18 @@ if ([Windows.Automation.AutomationProperties]::GetName($root.FindName('Retry')))
  Test-Drop $inline 'Your EPUB is ready'
  Invoke-Button $root.FindName('Compare')
  Test-Example 'Early  train .' 'Early train.'
+ Invoke-Button $root.FindName('Back')
+ $adjacent="$dir\adjacent.epub"
+ Copy-Item $anchors $adjacent
+ $zip=[IO.Compression.ZipFile]::Open($adjacent,'Update')
+ try {
+  $zip.GetEntry('multiline.xhtml').Delete()
+  Add-Page multiline.xhtml '<html lang="ja"><body><p><ruby>空<rt>そら</rt></ruby> 朝  早く <ruby>雲<rt>くも</rt></ruby></p></body></html>'
+ } finally { $zip.Dispose() }
+ Test-Drop $adjacent 'Your EPUB is ready'
+ Invoke-Button $root.FindName('Compare')
+ Test-Example ' 朝  早く ' '朝早く'
+ if (!(Read-Page $root.FindName('Reveal').Tag multiline.xhtml).Contains('</ruby>朝早く<ruby>')) {throw 'Example differs from saved text'}
  Invoke-Button $root.FindName('Back')
  'PASS long names, bounded HTML, FB2 and anchor examples'
 }
