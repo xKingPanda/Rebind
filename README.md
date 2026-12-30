@@ -56,7 +56,17 @@ Both examples come from [The Morning Train](https://github.com/xKingPanda/Rebind
 | The &nbsp; train left Tokyo ,<br>and the city slipped away . | The train left Tokyo, and the city slipped away. |
 | 列車は｜東京《とうきょう》 を出た。 | 列車は<ruby>東京<rt>とうきょう</rt></ruby>を出た。 |
 
-Rebind turns readings already in the text into furigana. Your ebook reader controls how they appear. Check a few pages for ambiguous readings or intentional line breaks before transferring a book.
+The development build keeps parenthetical notes such as `予定（たぶん）` in the sentence. It formats explicit readings such as `東京《とうきょう》`. Your ebook reader controls how furigana appear. Check a few pages for intentional line breaks before transferring a book.
+
+### Inspect the saved copy in the development build
+
+Choose **View changes** after cleaning a book, or **Changes** beside a saved book in a batch. Use **Previous** and **Next** or the arrow keys. Press **Esc** to return to the results.
+
+| Joined sentence | Restored furigana |
+| --- | --- |
+| ![The sample train sentence before and after fixing a broken line](docs/english-light.png) | ![The reading for Tokyo appears above the kanji in the cleaned copy](docs/furigana-dark.png) |
+
+Rebind shows up to three examples from the current cleanup. Some changes, such as a style repair, have no text example. **Show in folder** still points to the saved file. If a file moved, put it back and select **Retry**, or choose it at its new location.
 
 ## Supported formats
 

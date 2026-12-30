@@ -8,7 +8,7 @@ function Save-View($name) {
  $root.Measure($size)
  $root.Arrange([Windows.Rect]::new($size))
  $root.UpdateLayout()
- $image=[Windows.Media.Imaging.RenderTargetBitmap]::new(528,441,96,96,[Windows.Media.PixelFormats]::Pbgra32)
+ $image=[Windows.Media.Imaging.RenderTargetBitmap]::new($size.Width,$size.Height,96,96,[Windows.Media.PixelFormats]::Pbgra32)
  $bg=[Windows.Media.DrawingVisual]::new()
  $dc=$bg.RenderOpen()
  $dc.DrawRectangle($window.Background,$null,[Windows.Rect]::new($size))
@@ -20,6 +20,15 @@ function Save-View($name) {
  $stream=[IO.File]::Create("$dir\$name.png")
  $png.Save($stream)
  $stream.Dispose()
+}
+function Invoke-Button($button) {
+ if (!$button.IsEnabled -or $button.Visibility -ne 'Visible') {throw "Action unavailable $($button.Name)"}
+ $button.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
+}
+function Test-Example($before,$after,$reading='') {
+ if ($root.FindName('Comparison').Visibility -ne 'Visible' -or
+     $root.FindName('Before').Text -cne $before -or $root.FindName('After').Text -cne $after -or
+     $root.FindName('Kana').Text -cne $reading) {throw 'Unexpected repair example'}
 }
 function Test-Drop($file,$expected,[switch]$StopEarly) {
  $data=[Windows.DataObject]::new()
@@ -89,14 +98,121 @@ if (Test-Path "$PSScriptRoot\Sample.epub") {
  $copy="$dir\Sample (cleaned).epub"
  if ($root.FindName('Reveal').Tag -ne $copy -or (Read-Page $copy page.xhtml) -notlike '*<ruby>東京<rt>とうきょう</rt></ruby>*') {throw 'Reviewer sample output'}
  if ((Get-FileHash "$dir\Sample.epub").Hash -ne (Get-FileHash "$PSScriptRoot\Sample.epub").Hash) {throw 'Reviewer sample changed'}
+ $savedHash=(Get-FileHash $copy).Hash
+ Save-View sample
+ Invoke-Button $root.FindName('Compare')
+ Test-Example "The   train left Tokyo ,`n and the city slipped away ." 'The train left Tokyo, and the city slipped away.'
+ if ($root.FindName('Previous').IsEnabled -or $root.FindName('Position').Text -ne 'Example 1 of 2') {throw 'Unexpected first example'}
+ Save-View english
+ Invoke-Button $root.FindName('Next')
+ Test-Example '｜東京《とうきょう》' '東京' 'とうきょう'
+ if ($root.FindName('Next').IsEnabled) {throw 'Unexpected next example'}
+ Save-View furigana-dark
+ Invoke-Button $toggle
+ Save-View furigana
+ Invoke-Button $root.FindName('Previous')
+ Save-View english-light
+ Invoke-Button $root.FindName('Back')
+ Save-View sample-light
+ . "$PSScriptRoot\keys.ps1"
+ if ($root.FindName('Before').Text -or $root.FindName('Compare').Visibility -ne 'Visible' -or
+     $root.FindName('Reveal').Tag -ne $copy -or (Get-FileHash $copy).Hash -ne $savedHash) {throw 'Comparison modified the result'}
+ & {
+   $size=[Windows.Size]::new(456,431)
+   Save-View small
+   $panel=$root.FindName('Panel')
+   foreach ($name in 'Reveal','Compare','Browse') {
+     $button=$root.FindName($name)
+     $left=$button.TranslatePoint([Windows.Point]::new(0,0),$panel).X
+     if ($left -lt 0 -or $left+$button.ActualWidth -gt $panel.ActualWidth) {throw "Clipped $name"}
+   }
+   Invoke-Button $root.FindName('Compare')
+   Save-View small-example
+ }
+ Invoke-Button $toggle
  Test-Drop $copy 'No changes found'
+ if ($root.FindName('Comparison').Visibility -ne 'Collapsed' -or $root.FindName('Compare').Tag -or
+     $root.FindName('Compare').Visibility -ne 'Collapsed' -or $root.FindName('After').Text) {throw 'Stale example'}
+ Save-View unchanged
+ if ([Windows.Automation.AutomationProperties]::GetName($root.FindName('Compare')) -or
+     $root.FindName('ComparedBook').Text -or $root.FindName('Position').Text) {throw 'Previous book details retained'}
+ 'PASS saved comparison, themes, minimum width, return and replacement'
  if (Test-Path "$dir\Sample (cleaned) (cleaned).epub") {throw 'Sample second pass'}
  'PASS reviewer sample'
  Test-ExistingCopies "$dir\Sample.epub" $copy
 }
 Test-Drop "$dir\bad.txt" "Couldn*"
+if ($root.FindName('Retry').Visibility -ne 'Collapsed') {throw 'Unsupported type offered retry'}
 Test-Drop "$dir\missing.epub" "Couldn*"
 if ($root.FindName('Detail').Text -notlike '*Choose it again*') {throw 'Missing file guidance'}
+Save-View failed
+Copy-Item $path "$dir\missing.epub"
+Invoke-Button $root.FindName('Retry')
+Wait-Cleanup 'Your EPUB is ready'
+if ($root.FindName('Reveal').Tag -ne "$dir\missing (cleaned).epub" -or $root.FindName('Retry').Tag) {throw 'Wrong retry target'}
+'PASS single file retry after restoring a missing book'
+if ([Windows.Automation.AutomationProperties]::GetName($root.FindName('Retry'))) {throw 'Previous retry label retained'}
+& {
+ $size=[Windows.Size]::new(456,431)
+ $htmlFile="$dir\The view from the train window on a very long journey through the mountains.html"
+ $intro='The winter train went on. '*12
+ $tail=' through the mountains.'*10
+ [IO.File]::WriteAllText($htmlFile,"<html><body><p>$intro&amp; the  sky<br>turned blue .$tail</p></body></html>")
+ Test-Drop $htmlFile 'Your HTML is ready'
+ Save-View long-name
+ Invoke-Button $root.FindName('Compare')
+ Save-View long-example
+ $original=$root.FindName('Before').Text
+ $saved=$root.FindName('After').Text
+ if (!$original.Contains("& the  sky`nturned blue .") -or !$saved.Contains('& the sky turned blue.') -or
+     $original.Length -gt 180 -or $saved.Length -gt 180 -or !$original.StartsWith('…') -or !$saved.EndsWith('…')) {
+    throw 'Long example lost the repair or the excerpt boundary'
+ }
+ if ($root.FindName('Pages').Visibility -ne 'Collapsed') {throw 'Pagination on a single example'}
+ $edge="$dir\threshold.html"
+ $sentence=('The train '*17)+'went  home.'
+ [IO.File]::WriteAllText($edge,"<html><body><p>$sentence</p></body></html>")
+ Test-Drop $edge 'Your HTML is ready'
+ Invoke-Button $root.FindName('Compare')
+ $excerpt=$root.FindName('Before').Text
+ if (!$excerpt.StartsWith('…') -or !$excerpt.EndsWith('went  home.') -or
+     $excerpt.Replace('went  home.','went home.') -cne $root.FindName('After').Text) {throw 'Mismatched excerpt boundaries'}
+ $fb="$dir\comparison.fb2"
+ [IO.File]::WriteAllText($fb,'<FictionBook xmlns="http://www.gribuser.ru/xml/fictionbook/2.0"><body><section><p>The  train arrived .</p></section></body></FictionBook>')
+ Test-Drop $fb 'Your FB2 is ready'
+ Invoke-Button $root.FindName('Compare')
+ Test-Example 'The  train arrived .' 'The train arrived.'
+ $marked="$dir\markers.epub"
+ Copy-Item $anchors $marked
+ Test-Drop $marked 'Your EPUB is ready'
+ Invoke-Button $root.FindName('Compare')
+ Test-Example '森もり' '森' 'もり'
+ Invoke-Button $root.FindName('Back')
+ $inline="$dir\inline.epub"
+ Copy-Item $anchors $inline
+ $zip=[IO.Compression.ZipFile]::Open($inline,'Update')
+ try {
+  $zip.GetEntry('multiline.xhtml').Delete()
+  Add-Page multiline.xhtml '<html><body><p><em>Early  train .</em> <code>Leave  this .</code></p></body></html>'
+ } finally { $zip.Dispose() }
+ Test-Drop $inline 'Your EPUB is ready'
+ Invoke-Button $root.FindName('Compare')
+ Test-Example 'Early  train .' 'Early train.'
+ Invoke-Button $root.FindName('Back')
+ $adjacent="$dir\adjacent.epub"
+ Copy-Item $anchors $adjacent
+ $zip=[IO.Compression.ZipFile]::Open($adjacent,'Update')
+ try {
+  $zip.GetEntry('multiline.xhtml').Delete()
+  Add-Page multiline.xhtml '<html lang="ja"><body><p><ruby>空<rt>そら</rt></ruby> 朝  早く <ruby>雲<rt>くも</rt></ruby></p></body></html>'
+ } finally { $zip.Dispose() }
+ Test-Drop $adjacent 'Your EPUB is ready'
+ Invoke-Button $root.FindName('Compare')
+ Test-Example ' 朝  早く ' '朝早く'
+ if (!(Read-Page $root.FindName('Reveal').Tag multiline.xhtml).Contains('</ruby>朝早く<ruby>')) {throw 'Example differs from saved text'}
+ Invoke-Button $root.FindName('Back')
+ 'PASS long names, bounded HTML, FB2 and anchor examples'
+}
 Test-Drop $path "Your EPUB is ready"
 Save-View done
 $first="$dir\The Secret Garden.epub"
@@ -133,7 +249,14 @@ foreach ($index in 0..3) {
  if ($index -in 0,3) {
   if ($button.Visibility -ne 'Visible' -or $button.Tag -ne $list.Items[$index].Output) {throw 'Wrong folder target'}
  } elseif ($button.Visibility -ne 'Collapsed') {throw 'Unexpected folder button'}
+ $changes=Find-Button ($list.ItemContainerGenerator.ContainerFromIndex($index)) 'Changes'
+ if ($index -in 0,3) {
+  Invoke-Button $changes
+  if ($root.FindName('ComparedBook').Text -ne (Split-Path $list.Items[$index].Output -Leaf)) {throw 'Comparison for the wrong book'}
+  Invoke-Button $root.FindName('Back')
+ } elseif ($changes.Visibility -ne 'Collapsed') {throw 'Unexpected comparison button'}
 }
+'PASS batch comparisons stay with the saved book'
 $toggle.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))
 if ($window.Background.Color.R -lt 200) {throw "Light"}
 & {

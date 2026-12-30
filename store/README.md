@@ -74,7 +74,7 @@ The script compiles a private copy of the source, validates the MSIX with MakeAp
 1. Upload the verified MSIX under **Packages**. Resolve any validation errors before proceeding.
 2. Review pricing, markets, and release timing. For a free public release, choose **Free** and public discoverability. Choose manual release after certification if you want to control launch day.
 3. Under **Properties**, select the app category and provide support details. Paste the [privacy policy](../docs/privacy.md) into the [privacy text field](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/support-info). Complete the age questionnaire.
-4. Use the [English listing](listing.md), [app tile](Screenshots/AppTile.png), and both desktop screenshots in [Screenshots](Screenshots/). Review the publisher name and any public contact details before submitting.
+4. Use the [English listing](listing.md), [app tile](Screenshots/AppTile.png), and four [desktop screenshots](Screenshots/) in numbered order. Lead with the comparison. Review the publisher name and any public contact details before submitting.
 5. Use the test instructions and full-trust explanation in [listing.md](listing.md). Supply [Sample.epub](Sample.epub) to the reviewers. Confirm the attachment or download works before you submit.
 6. After the release review, confirm the manual hold, review all declarations, and submit for certification. A successful local build cannot guarantee approval.
 

@@ -94,6 +94,8 @@ static class HtmlBook
                 if (scope.Body && !scope.Skip && scope.Prose && (scope.Language == "" || scope.Language == "en" || scope.Language == "ja"))
                 {
                     var text = new XText(token.Value);
+                    int start = token.Index;
+                    int spacing = result.Spacing;
                     bool english = scope.Language != "ja";
                     while (scope.Name == "p" && text.Value.Length < 65536)
                     {
@@ -103,7 +105,13 @@ static class HtmlBook
                         i += br.Length;
                     }
                     if (english) TextFix.FixEnglishSpacing(text, result);
-                    output.Append(scope.Language == "en" ? text.Value : TextFix.CloseGaps(text.Value, result));
+                    string cleaned = scope.Language == "en" ? text.Value : TextFix.CloseGaps(text.Value, result);
+                    output.Append(cleaned);
+                    if (result.HasRoom && result.Spacing != spacing && i - start <= RepairExample.MaxParagraph)
+                    {
+                        string before = Regex.Replace(source.Substring(start, i - start), @"<br\s*/?>", "\n", Options);
+                        result.Remember(System.Net.WebUtility.HtmlDecode(before), System.Net.WebUtility.HtmlDecode(cleaned));
+                    }
                     continue;
                 }
             }

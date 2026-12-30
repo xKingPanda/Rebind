@@ -17,14 +17,17 @@ interface IActivationManager {
         [MarshalAs(UnmanagedType.LPWStr)] string args, uint flags, out uint pid);
 }
 public static class PackageLaunch {
-    public static uint Start(string id) {
+    [DllImport("user32.dll")]
+    public static extern IntPtr GetShellWindow();
+
+    public static uint Start(string id, string args) {
         uint pid;
-        ((IActivationManager)new ActivationManager()).ActivateApplication(id, null, 0, out pid);
+        ((IActivationManager)new ActivationManager()).ActivateApplication(id, args, 0, out pid);
         return pid;
     }
 }
 '@
-function Find-ThemeButton($process, $label) {
+function Find-Element($process, $label) {
     $condition = [Windows.Automation.PropertyCondition]::new([Windows.Automation.AutomationElement]::NameProperty, $label)
     $limit = [DateTime]::UtcNow.AddSeconds(20)
     do {
@@ -33,10 +36,59 @@ function Find-ThemeButton($process, $label) {
         if ($process.HasExited) { throw 'Packaged process exited early' }
         if ($process.MainWindowHandle -eq [IntPtr]::Zero) { continue }
         $root = [Windows.Automation.AutomationElement]::FromHandle($process.MainWindowHandle)
-        $button = $root.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
-        if ($button) { return $button }
+        $element = $root.FindFirst([Windows.Automation.TreeScope]::Descendants, $condition)
+        if ($element -and !$element.Current.IsOffscreen) { return $element }
     } while ([DateTime]::UtcNow -lt $limit)
     throw "Could not find $label"
+}
+function Invoke-Button($process, $label) {
+    $button = Find-Element $process $label
+    $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+function Test-Reveal($process, $path) {
+    $null = Find-Element $process 'Show in folder'
+    if ([PackageLaunch]::GetShellWindow() -eq [IntPtr]::Zero) {
+        Write-Warning 'No desktop shell on this runner. Check Explorer selection on an installed desktop build.'
+        return
+    }
+    $shell = New-Object -ComObject Shell.Application
+    Invoke-Button $process 'Show in folder'
+    $limit = [DateTime]::UtcNow.AddSeconds(15)
+    $sawFolder = $false
+    $selected = 0
+    $itemCount = 0
+    $foundBook = $false
+    do {
+        Start-Sleep -Milliseconds 250
+        $windows = $shell.Windows()
+        for ($i = 0; $i -lt $windows.Count; $i++) {
+            $folder = $windows.Item($i)
+            if ($folder.Document.Folder.Self.Path -ne (Split-Path -Parent $path)) { continue }
+            $sawFolder = $true
+            $itemCount = $folder.Document.Folder.Items().Count
+            $items = $folder.Document.SelectedItems()
+            $selected = $items.Count
+            $matched = $selected -eq 1 -and $items.Item(0).Path -eq $path
+            if (!$matched -and $itemCount -eq 2) {
+                $root = [Windows.Automation.AutomationElement]::FromHandle([IntPtr]$folder.HWND)
+                $condition = [Windows.Automation.PropertyCondition]::new(
+                    [Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::ListItem)
+                $list = $root.FindAll([Windows.Automation.TreeScope]::Descendants, $condition)
+                foreach ($entry in $list) {
+                    if ($entry.Current.Name -notin 'Sample (cleaned)', 'Sample (cleaned).epub') { continue }
+                    $foundBook = $true
+                    $matched = $entry.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected
+                    if ($matched) { break }
+                }
+            }
+            if ($matched) {
+                $folder.Quit()
+                Write-Host "PASS File Explorer selected the saved sample beside the original (Shell count $selected, UI Automation checked $foundBook)"
+                return
+            }
+        }
+    } while ([DateTime]::UtcNow -lt $limit)
+    throw "File Explorer did not select the cleaned copy. Windows $($windows.Count), folder found $sawFolder, items $itemCount, sample visible $foundBook, selected $selected."
 }
 $work = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\rebind-$([guid]::NewGuid())"
 $copy = Join-Path $work.FullName 'test.msix'
@@ -55,15 +107,38 @@ try {
     if ((Get-FileHash $exe).Hash -ne (Get-FileHash (Join-Path (Split-Path $Package) 'unpacked\Rebind.exe')).Hash) {
         throw 'Installed binary differs from the candidate'
     }
+    $books = New-Item -ItemType Directory -Path "$work\Sample books"
+    $sample = Join-Path $books.FullName 'Sample.epub'
+    $cleaned = Join-Path $books.FullName 'Sample (cleaned).epub'
+    Copy-Item -LiteralPath "$PSScriptRoot\..\store\Sample.epub" -Destination $sample
+    $originalHash = (Get-FileHash -LiteralPath $sample).Hash
     foreach ($launch in 1,2) {
-        $process = Get-Process -Id ([PackageLaunch]::Start($appId))
-        if ($launch -eq 1) {
-            $toggle = Find-ThemeButton $process 'Switch to dark mode'
-            $toggle.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+        $path = if ($launch -eq 1) { $sample } else { $cleaned }
+        $process = Get-Process -Id ([PackageLaunch]::Start($appId, ('"' + $path + '"')))
+        try {
+            if ($launch -eq 1) {
+                Invoke-Button $process 'Switch to dark mode'
+                Invoke-Button $process 'View changes to Sample.epub'
+                $null = Find-Element $process 'The train left Tokyo, and the city slipped away.'
+                Invoke-Button $process 'Next example'
+                $null = Find-Element $process 'Furigana'
+                Invoke-Button $process 'Back to results'
+                Test-Reveal $process $cleaned
+                $savedHash = (Get-FileHash -LiteralPath $cleaned).Hash
+            } else {
+                $null = Find-Element $process 'No changes found'
+                if ((Get-FileHash -LiteralPath $cleaned).Hash -ne $savedHash -or
+                    @(Get-ChildItem -LiteralPath $books.FullName -Filter '*.epub').Count -ne 2) {
+                    throw 'The second launch changed or duplicated the saved book.'
+                }
+            }
+            $null = Find-Element $process 'Switch to light mode'
+        } finally {
+            if (!$process.HasExited -and (!$process.CloseMainWindow() -or !$process.WaitForExit(10000))) { throw 'Close failed' }
         }
-        $null = Find-ThemeButton $process 'Switch to light mode'
-        if (!$process.CloseMainWindow() -or !$process.WaitForExit(10000)) { throw 'Close failed' }
     }
+    if ((Get-FileHash -LiteralPath $sample).Hash -ne $originalHash) { throw 'The sample changed.' }
+    Write-Host 'PASS installed sample cleanup, both comparison pages, return to results and unchanged second pass'
     if (Test-Path (Join-Path $installed.InstallLocation 'Rebind.theme.txt')) { throw 'Portable setting found in package' }
     Write-Host "PASS installed $($installed.Version) theme survived relaunch with no portable preference"
 } finally {

@@ -125,6 +125,8 @@ public partial class MainWindow : Window
         Background = ColorBrush(dark ? "#16161F" : "#FFFFFF");
         Resources["Ink"] = Foreground = ColorBrush(dark ? "#F5F4FF" : "#21223A");
         Resources["Surface"] = ColorBrush(dark ? "#222232" : "#F7F7FF");
+        Resources["Paper"] = Background;
+        Resources["SavedPaper"] = ColorBrush(dark ? "#183B38" : "#E0F5EF");
         Resources["DropHighlight"] = ColorBrush(dark ? "#39345C" : "#E8E5FF");
         Resources["Muted"] = ColorBrush(dark ? "#BEBED6" : "#60617A");
         Resources["Success"] = ColorBrush(dark ? "#83DFC3" : "#176453");

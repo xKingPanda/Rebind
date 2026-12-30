@@ -4,7 +4,7 @@ Use the English listing for **Rebind** by **DemonTech**. The suggested category 
 
 ## What's new in 1.4.1
 
-Clean up FictionBook 2 and standalone HTML files alongside EPUBs. If one book fails in a batch, fix the problem and choose Retry beside that book. Your other results stay in place.
+Compare passages from your original book with the cleaned copy. Rebind leaves Japanese notes in parentheses and formats explicit EPUB readings as furigana. You can also clean up FictionBook 2 and HTML files, or retry one failed book.
 
 ## Short description
 
@@ -12,11 +12,11 @@ Fix spacing in English and Japanese ebooks, turn inline EPUB readings into furig
 
 ## Description
 
-Drop books onto Rebind or select Choose books. Clean up English and Japanese ebooks offline, without an account. Your books stay on your computer.
+When a sentence breaks halfway across the page, Rebind can join the lines and remove stray spaces. In Japanese EPUBs, it can turn readings such as 東京《とうきょう》 into furigana. Your ebook reader controls how the readings appear.
 
-In English prose, Rebind removes extra spaces and joins lines that break mid-sentence. In Japanese text, it closes gaps between characters and turns inline readings like 東京《とうきょう》 into furigana. Your ebook reader controls how the readings appear.
+Drop books onto Rebind or select Choose books. Rebind works offline, without an account. Your books stay on your computer.
 
-Rebind saves corrected copies beside your originals and skips books that need no changes. Select Show in folder to find a copy. If a book fails, fix the problem and choose Retry beside it.
+Rebind saves corrected copies beside your originals and skips books that need no changes. Select View changes to inspect available examples, or Show in folder to find the copy. After fixing a problem with one file, choose Retry to check that file again.
 
 EPUB cleanup and spacing fixes for uncompressed FB2 and well-formed UTF-8 HTML, HTM and XHTML files need no extra software. Furigana formatting applies to EPUB output. AZW, AZW3 and MOBI input is no longer supported. Check a few pages for ambiguous readings and intentional line breaks.
 
@@ -37,7 +37,7 @@ EPUB cleanup and spacing fixes for uncompressed FB2 and well-formed UTF-8 HTML, 
 | Support | https://github.com/xKingPanda/Rebind/issues |
 | [Privacy policy](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/support-info) | Paste the [policy text](../docs/privacy.md) into Partner Center. Books and file paths can contain personal information. Disclose local access even though Rebind sends nothing to the developer. |
 | Store logo | [AppTile.png](Screenshots/AppTile.png) |
-| [Desktop screenshots](https://learn.microsoft.com/windows/apps/publish/publish-your-app/screenshots-and-images) | [Light and dark themes](Screenshots/01-Themes.png) and [Processing results](Screenshots/02-Results.png) |
+| [Desktop screenshots](https://learn.microsoft.com/windows/apps/publish/publish-your-app/screenshots-and-images) | [Before and after](Screenshots/01-Changes.png), [saved copies](Screenshots/02-Results.png), [unchanged and failed books](Screenshots/03-Retry.png), [themes](Screenshots/04-Themes.png) |
 
 Complete the [IARC questionnaire](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/age-ratings) for the submitted build. Rebind processes books users supply. It includes no ebook catalog, chat, online sharing, ads, or purchases. Use the ratings IARC returns.
 
@@ -51,8 +51,9 @@ No account, internet connection or additional software is needed to clean an EPU
 
 1. Save Sample.epub in a new, empty folder under Documents.
 2. Launch Rebind from Start. Select Choose books and open Sample.epub. Expect "Your EPUB is ready".
-3. Select Show in folder. File Explorer should select Sample (cleaned).epub alongside Sample.epub.
-4. Drag Sample (cleaned).epub from File Explorer onto Rebind. Expect "No changes found". The folder should still contain just the two books.
+3. Select View changes. Check the joined sentence and select Next to see とうきょう above 東京.
+4. Select Back to results, then Show in folder. File Explorer should select Sample (cleaned).epub alongside Sample.epub.
+5. Drag Sample (cleaned).epub from File Explorer onto Rebind. Expect "No changes found". The folder should still contain just the two books.
 
 Unsupported files show an error and remain unchanged.
 

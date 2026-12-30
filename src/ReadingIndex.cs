@@ -49,6 +49,8 @@ sealed class ReadingIndex
             end.Remove();
             string indent = word.Value.Substring(0, word.Value.Length - word.Value.TrimStart().Length);
             if (indent.Contains("　")) word.AddBeforeSelf(new XText(indent));
+            if (result.HasRoom && word.Value.Length + kana.Value.Length <= RepairExample.Limit)
+                result.Remember(word.Value + kana.Value, key, reading);
             word.ReplaceWith(Ruby(ns, key, reading));
             marker.Remove();
             kana.Remove();
