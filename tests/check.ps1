@@ -57,4 +57,30 @@ try {
 } finally { $zip.Dispose() }
 $restored=[Book]::Clean($anchors)
 if (!$restored.Output -or !(Read-Page $restored.Output multiline.xhtml).Contains('<ruby>森<rt>もり</rt></ruby>')) {throw 'Multiline anchors'}
+function Test-ReadingNotes($name,$notes,[switch]$WithReadings) {
+ $book="$dir\$name.epub"
+ $zip=[IO.Compression.ZipFile]::Open($book,'Create')
+ try {
+  Add-Page META-INF/container.xml '<container><rootfile full-path="book.opf"/></container>'
+  Add-Page book.opf '<package/>'
+  $extra=if ($WithReadings) {'｜海《うみ》と山《やま》。<ruby>空<rt>そら</rt></ruby>'}
+  Add-Page chapter.xhtml "<html lang=""ja""><body><p>$notes$extra</p></body></html>"
+ } finally { $zip.Dispose() }
+ $before=(Get-FileHash $book).Hash
+ $result=[Book]::Clean($book)
+ if ((Get-FileHash $book).Hash -ne $before) {throw "Original changed in $name"}
+ if (!$WithReadings) {
+  if ($result.Output -or $result.Readings) {throw "Unexpected repair in $name. Reading count $($result.Readings)"}
+  return
+ }
+ $expected="$notes<ruby>海<rt>うみ</rt></ruby>と<ruby>山<rt>やま</rt></ruby>。<ruby>空<rt>そら</rt></ruby>"
+ if ($result.Readings -ne 2 -or !(Read-Page $result.Output chapter.xhtml).Contains($expected)) {throw "Changed notes or incorrect ruby in $name"}
+ if ([Book]::Clean($result.Output).Output) {throw "Unexpected second pass in $name"}
+}
+Test-ReadingNotes single '予定（たぶん）'
+Test-ReadingNotes ascii '明日(もしも)'
+$notes='予定（たぶん）、雨(ときどき)、秘密（のようなもの）、彼（です）、駅（バス）、本（など）。'
+Test-ReadingNotes frequent $notes
+Test-ReadingNotes mixed $notes -WithReadings
+'PASS Japanese notes and explicit furigana'
 "PASS $dir"
