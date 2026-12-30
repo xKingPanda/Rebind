@@ -115,3 +115,44 @@ jobs:
           CLIENT_ID: ${{ secrets.STORE_CLIENT_ID }}
           CLIENT_SECRET: ${{ secrets.STORE_CLIENT_SECRET }}
         run: ./store/submit.ps1 -Publish:($env:GITHUB_EVENT_NAME -eq 'release')
+
+  rehearsal:
+    name: Rehearse the exact 1.4.1 upgrade
+    if: github.event_name == 'pull_request' && github.head_ref == 'codex/verify-upgrade-141' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: windows-2025
+    timeout-minutes: 8
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: Rebind
+          path: candidate
+          github-token: ${{ github.token }}
+          run-id: 52710574000
+      - name: Check the archived package and exercise an in-place upgrade
+        run: |
+          $record = ./store/candidate.ps1 -Directory ./candidate -Commit 8cca74f484329f459b8bba8d8dac02971a3d817f -RunId 52710574000 -RecordSha256 F0021A9685AC23B8263F8F111791B50202B1A8E40290710F1C8BC5F0F26F9A19
+          $sdk = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\makeappx.exe" |
+            Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1
+          if (!$sdk) { throw 'Missing Windows SDK.' }
+          $package = Join-Path "$PWD/candidate" $record.package
+          & $sdk.FullName unpack /p $package /d "$PWD/candidate/unpacked"
+          if ($LASTEXITCODE) { throw 'Cannot extract 1.4.1.' }
+          $old = New-Item -ItemType Directory baseline
+          Copy-Item store/Assets $old.FullName -Recurse
+          $manifest = [xml](Get-Content store/AppxManifest.xml -Raw)
+          $manifest.Package.Identity.Version = '1.3.0.0'
+          $manifest.Save("$old/AppxManifest.xml")
+          Invoke-WebRequest 'https://github.com/xKingPanda/Rebind/releases/download/v1.3.0/Rebind.exe' -OutFile "$old/Rebind.exe"
+          if ((Get-FileHash "$old/Rebind.exe").Hash -ne '3A955DC3AF447BFF88938C96A8948FEAD2157FE0BA9D04EAB8A521E95CC86F79') { throw 'Wrong baseline' }
+          & $sdk.FullName pack /d $old.FullName /p "$PWD/old.msix" /h SHA256
+          if ($LASTEXITCODE) { throw 'Cannot wrap the verified baseline' }
+          & powershell.exe -NoProfile -STA -File tests/installed.ps1 -Package $package -SignTool (Join-Path $sdk.DirectoryName signtool.exe) -UpgradeFrom "$PWD/old.msix"
+          if ($LASTEXITCODE) { throw 'Installed upgrade test failed' }
+          if ((Get-FileHash $package).Hash -ne $record.packageSha256) { throw 'Original candidate changed' }
+          Write-Host "PASS archived MSIX stayed unchanged $($record.packageSha256)"

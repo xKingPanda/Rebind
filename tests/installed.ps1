@@ -1,5 +1,5 @@
 # Windows PowerShell on a disposable GitHub-hosted Windows runner only.
-param([Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][string]$SignTool)
+param([Parameter(Mandatory)][string]$Package, [Parameter(Mandatory)][string]$SignTool, [string]$UpgradeFrom)
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted') {
     throw 'The installation test requires a disposable hosted runner.'
@@ -17,6 +17,16 @@ interface IActivationManager {
         [MarshalAs(UnmanagedType.LPWStr)] string args, uint flags, out uint pid);
 }
 public static class PackageLaunch {
+    [DllImport("user32.dll", EntryPoint="PostMessageW")]
+    static extern bool PostMessage(IntPtr hwnd, uint message, IntPtr key, IntPtr flags);
+
+    public static void Press(IntPtr window, int key) {
+        if (window == IntPtr.Zero ||
+            !PostMessage(window, 0x100, (IntPtr)key, (IntPtr)1) ||
+            !PostMessage(window, 0x101, (IntPtr)key, (IntPtr)unchecked((int)0xC0000001)))
+            throw new InvalidOperationException("Cannot send input to the app window.");
+    }
+
     [DllImport("user32.dll")]
     public static extern IntPtr GetShellWindow();
 
@@ -44,6 +54,22 @@ function Find-Element($process, $label) {
 function Invoke-Button($process, $label) {
     $button = Find-Element $process $label
     $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
+}
+function Test-Keyboard($process) {
+    $button = Find-Element $process 'View changes to Sample.epub'
+    $button.SetFocus()
+    if (!$button.Current.HasKeyboardFocus) { throw 'Cannot focus View changes' }
+    [PackageLaunch]::Press($process.MainWindowHandle, 13)
+    $back = Find-Element $process 'Back to results'
+    if (!$back.Current.HasKeyboardFocus) { throw 'Focus did not enter comparison' }
+    [PackageLaunch]::Press($process.MainWindowHandle, 39)
+    $null = Find-Element $process 'Furigana'
+    [PackageLaunch]::Press($process.MainWindowHandle, 37)
+    $null = Find-Element $process 'The train left Tokyo, and the city slipped away.'
+    [PackageLaunch]::Press($process.MainWindowHandle, 27)
+    $returned = Find-Element $process 'View changes to Sample.epub'
+    if (!$returned.Current.HasKeyboardFocus) { throw 'Escape did not return focus to View changes' }
+    Write-Host 'PASS installed keyboard focus, Enter, Right, Left, Escape and focus return'
 }
 function Test-Reveal($process, $path) {
     $null = Find-Element $process 'Show in folder'
@@ -99,6 +125,28 @@ try {
     if ($LASTEXITCODE) { throw 'Test signing failed' }
     $public = Export-Certificate -Cert $cert -FilePath "$work\test.cer"
     $trusted = Import-Certificate -FilePath $public.FullName -CertStoreLocation Cert:\LocalMachine\TrustedPeople
+    if ($UpgradeFrom) {
+        & $SignTool sign /fd SHA256 /sha1 $cert.Thumbprint $UpgradeFrom
+        if ($LASTEXITCODE) { throw 'Baseline signing failed' }
+        Add-AppxPackage -Path $UpgradeFrom
+        $installed = Get-AppxPackage -Name DemonTech.Rebind
+        if ($installed.Version -ne '1.3.0.0') { throw 'Expected 1.3.0.0' }
+        $family = $installed.PackageFamilyName
+        $original = Join-Path $work.FullName 'Earlier.epub'
+        $saved = Join-Path $work.FullName 'Earlier (cleaned).epub'
+        Copy-Item -LiteralPath "$PSScriptRoot\..\store\Sample.epub" -Destination $original
+        $before = (Get-FileHash $original).Hash
+        $prior = Get-Process -Id ([PackageLaunch]::Start(($family + '!Rebind'), ('"' + $original + '"')))
+        try {
+            $null = Find-Element $prior 'Show in folder'
+            Invoke-Button $prior 'Switch to dark mode'
+            $null = Find-Element $prior 'Switch to light mode'
+            $previous = (Get-FileHash -LiteralPath $saved).Hash
+        } finally {
+            if (!$prior.HasExited -and (!$prior.CloseMainWindow() -or !$prior.WaitForExit(10000))) { throw 'Baseline close failed' }
+        }
+        Write-Host 'PASS test-signed 1.3.0.0 saved the sample and switched to dark mode'
+    }
     Add-AppxPackage -Path $copy
     $installed = Get-AppxPackage -Name DemonTech.Rebind
     if (!$installed -or $installed.InstallLocation -eq '') { throw 'Package missing' }
@@ -117,7 +165,15 @@ try {
         $process = Get-Process -Id ([PackageLaunch]::Start($appId, ('"' + $path + '"')))
         try {
             if ($launch -eq 1) {
-                Invoke-Button $process 'Switch to dark mode'
+                if ($UpgradeFrom) {
+                    if ($installed.PackageFamilyName -ne $family -or $installed.Version -ne '1.4.1.0') { throw 'Unexpected upgrade' }
+                    $null = Find-Element $process 'Switch to light mode'
+                    if ((Get-FileHash $original).Hash -ne $before -or (Get-FileHash $saved).Hash -ne $previous) { throw 'Upgrade changed an earlier book' }
+                    Write-Host 'PASS in-place 1.3.0.0 to 1.4.1.0 upgrade retained the family, dark mode and both earlier books'
+                    Test-Keyboard $process
+                } else {
+                    Invoke-Button $process 'Switch to dark mode'
+                }
                 Invoke-Button $process 'View changes to Sample.epub'
                 $null = Find-Element $process 'The train left Tokyo, and the city slipped away.'
                 Invoke-Button $process 'Next example'
