@@ -13,3 +13,10 @@
 
 ## Screenshots
 <!-- For UI changes, add screenshots if useful. -->
+
+## Review before merge
+<!-- Link the Windows run for the latest revision. Record who checked the change, one failure case and any remaining risk. Leave unchecked items open until verified. -->
+
+- [ ] The Windows checks passed on the latest commit.
+- [ ] A reviewer checked the affected behavior and a failure case, or documented why no failure case applies.
+- [ ] The change matches the supported formats, release notes and screenshots where applicable.

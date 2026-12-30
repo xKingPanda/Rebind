@@ -20,6 +20,18 @@ Look for `PASS reviewer sample` in the window test log. This confirms the public
 
 Look for `PASS existing cleaned copies preserved` to verify that cleaning the original beside two edited copies creates `Sample (cleaned) 3.epub`. The test compares all three earlier file hashes, checks the new book's furigana and the **Show in folder** target, and checks for leftover files.
 
+### Check saved examples
+
+Run `tests/window.ps1` with the staged sample. The test renders WPF controls offscreen, sends file-drop events and routes keyboard events through the window. It checks both themes, narrow windows, long names, mixed batches, retry and clearing the last book's excerpts. It checks the File Explorer target without launching Explorer.
+
+The example list keeps the first available excerpt for each of three categories. It limits each side to 180 UTF-16 code units and skips unsupported markup. A book with only style repairs can have a saved copy without an example. The window test covers English and Japanese EPUBs, HTML and FB2.
+
+To refresh the screenshots, use the fresh folder printed by the window test. Copy `home.png`, `dark.png`, `english-light.png`, `furigana-dark.png`, `batch.png`, `unchanged.png` and `failed.png` to `docs`. Copy `sample-light.png` as `docs/done.png`. Run `pwsh -NoProfile -STA -File store/screenshots.ps1` and inspect all four results. Use only the public sample and invented files.
+
+Before release, check real keyboard focus and File Explorer selection on an installed build. Run the [first-book test](first-book.md) separately.
+
+### Check the build and input formats
+
 The build lists reusable source files in `src/core.rsp` and application-specific files in `src/build.cmd`. Keep both lists explicit. Run the build from a clean checkout.
 
 `BookCore.cs` handles format selection, archive safety checks and output naming. `WindowCore.cs` handles startup, file selection, drag and drop, and themes. The EPUB pipeline and window layout live in `Book.cs` and `Ui.cs`. The FB2 suite also checks that a folder occupying the first output name is preserved and the next filename is used.

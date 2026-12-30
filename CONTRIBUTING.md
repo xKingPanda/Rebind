@@ -14,3 +14,5 @@ For Windows build and local test instructions, see:
 https://github.com/xKingPanda/Rebind/blob/main/docs/development.md
 
 GitHub Actions builds and tests Rebind on pull requests and pushes to main. When changing cleanup behavior, add a regression test where practical and check that original books and earlier cleaned copies are preserved.
+
+Before merging changes to book contents, the interface or packaging, link a successful Windows run for the latest commit. Ask a reviewer to check the changed behavior and a failure case. Record the result and any open concerns in the pull request. If the affected code changes again, repeat those checks. Passing CI alone does not establish that a reader can find the saved book or that a Store submission is ready.
