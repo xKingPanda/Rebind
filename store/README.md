@@ -4,22 +4,40 @@ Pull requests and pushes to `main` run the [Windows workflow](https://github.com
 
 ## Publish an update
 
-1. In a pull request, update both versions in `src/App.cs` to a higher version. Keep the fourth number zero. Run the [manual release checks](../docs/development.md) and record the results in the PR.
-2. Merge after **Build and test Rebind** passes. Confirm the same check on `main`.
-3. [Create a release](https://github.com/xKingPanda/Rebind/releases/new) from that commit. Include user-facing changes and leave the assets empty. Publish using the matching tag below.
+1. Check Partner Center for pending submissions and the live package. Stop if a submission is pending or you cannot identify it. Never publish the [retired 1.4.0 candidates](../docs/releases/1.4.0.md).
+2. In a pull request, update both versions in `src/App.cs` to a higher version. Keep the fourth number zero. Run the [manual release checks](../docs/development.md) and record the results in the PR.
+3. After review and a passing **Build and test Rebind** check, verify the merged commit on `main`. [Check the artifact](#check-a-release-artifact) from that run.
+4. Review the [1.4.1 checklist](../docs/releases/1.4.1.md) before choosing a submission path. Automatic submission reuses the live listing.
+5. [Create a release](https://github.com/xKingPanda/Rebind/releases/new) from the verified commit. Include user-facing changes and leave the assets empty. Publish using the matching tag below.
 
 | Event | GitHub assets | Partner Center |
 | --- | --- | --- |
 | Pull request, push to main or manual build | Actions artifact for 14 days | No submission |
-| Prerelease such as `v1.4.0-beta.1` | Portable EXE and SHA-256 checksum | Skipped |
-| Stable release such as `v1.4.0` | Portable EXE and SHA-256 checksum | Submit for certification and publish after approval |
-| Stable release with `<!-- portable-only -->` in the release notes | Portable EXE and SHA-256 checksum | Skipped |
+| Prerelease such as `v1.4.1-beta.1` | Portable EXE, checksum and release record | Skipped |
+| Stable release such as `v1.4.1` | Portable EXE, checksum and release record | Submit for certification and publish after approval |
+| Stable release with `<!-- portable-only -->` in the release notes | Portable EXE, checksum and release record | Skipped |
 
 If you submitted the same version in Partner Center, include the exact comment `<!-- portable-only -->` on its own line in the GitHub release notes **before publishing**. Check that the portable files are attached and the Microsoft Store job is skipped. Editing the notes afterward cannot stop a running submission.
 
 Prerelease suffixes are `alpha.N`, `beta.N` or `rc.N` with a positive sequence number. Mark these releases as prereleases on GitHub. A tag must match the compiled version and point to a commit on main. The portable file is unsigned. The MSIX is for Partner Center only.
 
-The [1.4.0 checklist](../docs/releases/1.4.0.md) covers the release notes and the choice between automated submission with the existing listing and a manual listing update.
+## Check a release artifact
+
+Download the **Rebind** artifact from the successful Windows run. Expand it into an empty directory. In a clean checkout of that run's commit, use PowerShell 7.4 or later.
+
+```powershell
+$run = Read-Host 'Enter the run ID from the GitHub Actions URL'
+$digest = Read-Host 'Enter the Rebind.json SHA-256 from the successful build log'
+./store/candidate.ps1 -Directory 'C:\RebindArtifact' -Commit (git rev-parse HEAD) -RunId $run -RecordSha256 $digest
+```
+
+Take the expected digest from the **Package, extract and test the Windows app** log. The build job passes this digest to both publishing jobs. A retry of a failed job can reuse the successful build. A different build from the same run will fail if its record differs.
+
+The check compares `Rebind.json` with the commit, run, Store identity, version and both file hashes. It also checks the portable checksum and compares the executable inside the MSIX with the portable file. A mismatch stops the check. Keep the record with the release evidence.
+
+The release workflow builds again. Compare hashes within the same run. Separate builds can produce different bytes from the same source. For a manual submission, record the exact MSIX hash before upload and retain its release record.
+
+Run `pwsh -NoProfile -File tests/submission.ps1` to test mismatches and submission responses offline. The reported versions in that test are simulated.
 
 ## Configure Store access
 
@@ -49,7 +67,7 @@ Run `.\store\build.ps1` from the repository root for a rehearsal. The preview ha
 
 Build the reserved product from the repository root with `.\store\build.ps1 -Store`.
 
-The script compiles a private copy of the source, validates the MSIX with MakeAppx, extracts it, compares hashes, and runs the window and rejection tests against the extracted executable. Use only the `-Store.msix` path printed after **Verified**. [Microsoft signs the package](https://learn.microsoft.com/windows/msix/package/sign-msix-package-guide) during Store submission. An unsigned local build cannot be installed normally.
+The script compiles a private copy of the source, validates the MSIX with MakeAppx, extracts it, compares hashes and tests the extracted executable. A local run without GitHub metadata produces a rehearsal record with no workflow identity. Use the verified unsigned `-Store.msix` from the approved main run for a manual submission. [Microsoft signs the package](https://learn.microsoft.com/windows/msix/package/sign-msix-package-guide) during Store submission. An unsigned local build cannot be installed normally.
 
 ## Complete the submission
 

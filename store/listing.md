@@ -2,7 +2,7 @@
 
 Use the English listing for **Rebind** by **DemonTech**. The suggested category is **Productivity**.
 
-## What's new in 1.4.0
+## What's new in 1.4.1
 
 Clean up FictionBook 2 and standalone HTML files alongside EPUBs. If one book fails in a batch, fix the problem and choose Retry beside that book. Your other results stay in place.
 

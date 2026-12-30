@@ -60,13 +60,16 @@ Rebind turns readings already in the text into furigana. Your ebook reader contr
 
 ## Supported formats
 
-| Input | What you need |
-| --- | --- |
-| EPUB | Just Rebind. It preserves the original image files. |
-| FictionBook 2 (.fb2), development build only | Fix English and Japanese prose spacing directly in a separate UTF-8 FB2 copy. Compressed FB2 archives are unsupported. |
-| HTML, HTM and XHTML, development build only | Fix spacing and broken lines in UTF-8 paragraphs. Use complete pages with explicit html and body tags and balanced elements. Rebind keeps the extension and leaves linked files in place. |
+The [published 1.3.0 downloads](docs/releases/1.3.0.md) and the source in this repository accept different files.
 
-AZW, AZW3 and MOBI files are unsupported in this build. Rebind leaves them unchanged.
+| Input | Store and portable 1.3.0 | Development build |
+| --- | --- | --- |
+| EPUB | Preserves the original images | Preserves the original images |
+| FictionBook 2 | Unsupported | Cleans prose spacing in uncompressed FB2 files and saves a UTF-8 copy |
+| HTML, HTM and XHTML | Unsupported | Cleans UTF-8 paragraphs and leaves linked files in place |
+| AZW, AZW3 and MOBI | Uses Calibre to convert compatible DRM-free books to EPUB | Unsupported. The original stays unchanged. |
+
+For standalone web pages, use complete documents with explicit `html` and `body` tags and balanced elements.
 
 ## Roadmap
 
@@ -75,7 +78,7 @@ AZW, AZW3 and MOBI files are unsupported in this build. Rebind leaves them uncha
 | Stage | Work |
 | --- | --- |
 | [Launch follow-up](https://github.com/xKingPanda/Rebind/milestone/1) | Share English and Japanese examples with readers and review first-book feedback. |
-| [v1.4.0](https://github.com/xKingPanda/Rebind/milestone/2) | [Release candidate](docs/releases/1.4.0.md) with FB2 and HTML cleanup, single-book retries and portable settings. |
+| [1.4.1 in development](docs/releases/1.4.1.md) | FB2 and HTML cleanup, single-book retries and portable settings. The [1.4.0 candidates](docs/releases/1.4.0.md) shared a version across different builds and are retired. |
 
 ## Help and development
 
