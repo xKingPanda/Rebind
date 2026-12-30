@@ -86,14 +86,18 @@ Test-ReadingNotes mixed $notes -WithReadings
 $indexed="$dir\indexed.epub"
 $zip=[IO.Compression.ZipFile]::Open($indexed,'Create')
 $unmarked='<h2>金かね？</h2><strong>車くるまで</strong><b>車（たぶん）</b>'
+$ordinary='<p>東京<a/>です</p><p>私<a/>は</p><p>海<a><!-- Preserve --></a>うみ<a/></p><p>雨<a/>あめ<a><![CDATA[ ]]></a></p><p>山<a><?keep note?></a>やま<a/></p><p>空<a> </a>そら<a/></p>'
 try {
  Add-Page META-INF/container.xml '<container><rootfile full-path="book.opf"/></container>'
  Add-Page book.opf '<package/>'
  Add-Page index.xhtml ('<html><body>'+('<p><a/>車<a/>くるま<a/></p>'*10)+'</body></html>')
  Add-Page story.xhtml "<html><body>$unmarked</body></html>"
+ Add-Page ordinary.xhtml "<html><body>$ordinary</body></html>"
 } finally { $zip.Dispose() }
 $repaired=[Book]::Clean($indexed)
 if (!(Read-Page $repaired.Output story.xhtml).Contains($unmarked)) {throw 'Unmarked Japanese prose changed after unrelated anchors'}
+if (!(Read-Page $repaired.Output ordinary.xhtml).Contains($ordinary)) {throw 'Incomplete markers or anchor contents changed'}
 if ($repaired.Readings -ne 10 -or !(Read-Page $repaired.Output index.xhtml).Contains('<ruby>車<rt>くるま</rt></ruby>')) {throw 'Explicit anchor recovery changed'}
+if ([Book]::Clean($repaired.Output).Output) {throw 'Repeated anchor repairs'}
 'PASS unrelated anchors leave plain prose intact'
 "PASS $dir"
