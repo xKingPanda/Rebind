@@ -1,7 +1,7 @@
 using System;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -279,6 +279,12 @@ public partial class MainWindow : Window
         returnTo = null;
     }
 
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    static extern int SHParseDisplayName(string path, IntPtr context, out IntPtr item, uint flags, IntPtr attributes);
+
+    [DllImport("shell32.dll", ExactSpelling = true)]
+    static extern int SHOpenFolderAndSelectItems(IntPtr item, uint count, IntPtr children, uint flags);
+
     void ShowOutput(object sender, RoutedEventArgs e)
     {
         var button = e.OriginalSource as Button;
@@ -297,8 +303,17 @@ public partial class MainWindow : Window
             return;
         }
         string output = (string)button.Tag;
-        try { Process.Start("explorer.exe", "/select,\"" + output + "\""); }
-        catch (System.ComponentModel.Win32Exception) { MessageBox.Show(this, output, "Saved book"); }
+        IntPtr item;
+        if (SHParseDisplayName(output, IntPtr.Zero, out item, 0, IntPtr.Zero) == 0)
+        {
+            try
+            {
+                // A zero child count selects the single absolute item in its parent folder.
+                if (SHOpenFolderAndSelectItems(item, 0, IntPtr.Zero, 0) == 0) return;
+            }
+            finally { Marshal.FreeCoTaskMem(item); }
+        }
+        MessageBox.Show(this, output, "Saved book");
     }
 
     static string Summary(Result result)
