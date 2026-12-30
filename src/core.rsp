@@ -2,5 +2,6 @@ src\BookCore.cs
 src\FictionBook.cs
 src\HtmlBook.cs
 src\ReadingIndex.cs
+src\RepairExample.cs
 src\TextFix.cs
 src\WindowCore.cs

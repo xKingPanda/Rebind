@@ -80,8 +80,10 @@ static class FictionBook
             if (child != null) Visit(child, language, prose, result, depth + 1);
             var text = node as XText;
             if (!prose || text == null || text is XCData) continue;
+            string before = text.Value;
             if (language == "en" || language == "") TextFix.FixEnglishSpacing(text, result);
             if (language == "ja" || language == "") text.Value = TextFix.CloseGaps(text.Value, result);
+            result.Remember(before, text.Value);
         }
     }
 }

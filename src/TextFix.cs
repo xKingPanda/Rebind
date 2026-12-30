@@ -60,6 +60,8 @@ static class TextFix
         language = Language(element, language);
         if (name == "p") prose = true;
         bool english = prose && (language == "en" || language == "");
+        string original = name == "p" && result.HasRoom ? RepairExample.PlainParagraph(element) : null;
+        int spacing = result.Spacing;
         readings.Restore(element, result);
         if (name == "p")
         {
@@ -101,8 +103,10 @@ static class TextFix
             if (child != null) Visit(child, readings, result, language, prose, depth + 1);
             else if (text != null && !(text is XCData))
             {
+                string before = text.Value;
                 if (english) FixEnglishSpacing(text, result);
                 FixText(text, result);
+                if (prose && original == null && text.Parent != null) result.Remember(before, text.Value);
             }
         }
         foreach (XElement ruby in element.Elements(element.Name.Namespace + "ruby"))
@@ -111,6 +115,8 @@ static class TextFix
             TrimGap(ruby.PreviousNode as XText, BeforeRuby, result);
             TrimGap(ruby.NextNode as XText, AfterRuby, result);
         }
+        if (original != null && result.Spacing != spacing)
+            result.Remember(original, RepairExample.PlainParagraph(element));
     }
 
     internal static void FixEnglishSpacing(XText text, Result result)
@@ -203,6 +209,7 @@ static class TextFix
             if (nodes == null) nodes = new List<XNode>();
             if (m.Index > cursor) nodes.Add(new XText(CloseGaps(value.Substring(cursor, m.Index - cursor), result)));
             nodes.Add(new XElement(ns + "ruby", word, new XElement(ns + "rt", kana)));
+            if (result.HasRoom) result.Remember(m.Value, word, kana);
             result.Readings++;
             cursor = m.Index + m.Length;
         }
