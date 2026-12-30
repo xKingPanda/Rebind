@@ -285,7 +285,42 @@ public partial class MainWindow : Window
     [DllImport("shell32.dll", ExactSpelling = true)]
     static extern int SHOpenFolderAndSelectItems(IntPtr item, uint count, IntPtr children, uint flags);
 
-    void ShowOutput(object sender, RoutedEventArgs e)
+    static async Task CheckSelection(string output)
+    {
+        // Explorer can finish opening a new view with an empty selection.
+        // Never replace a choice the reader has already made.
+        string parent = Path.GetDirectoryName(output);
+        try
+        {
+            Type type = Type.GetTypeFromProgID("Shell.Application");
+            if (type == null) return;
+            dynamic shell = Activator.CreateInstance(type);
+            foreach (int delay in new[] { 250, 500, 1000 })
+            {
+                await Task.Delay(delay);
+                dynamic windows = shell.Windows();
+                for (int i = 0; i < windows.Count; i++)
+                {
+                    dynamic window = windows.Item(i);
+                    if (window == null) continue;
+                    Uri location;
+                    if (!Uri.TryCreate((string)window.LocationURL, UriKind.Absolute, out location) ||
+                        !location.IsFile || !String.Equals(location.LocalPath, parent, StringComparison.OrdinalIgnoreCase)) continue;
+                    dynamic view = window.Document;
+                    if (view.SelectedItems().Count != 0) return;
+                    dynamic item = view.Folder.ParseName(Path.GetFileName(output));
+                    if (item == null || !String.Equals((string)item.Path, output, StringComparison.OrdinalIgnoreCase)) continue;
+                    const int select = 1, ensureVisible = 8, focusItem = 16;
+                    view.SelectItem(item, select | ensureVisible | focusItem);
+                    if (view.SelectedItems().Count != 0) return;
+                }
+            }
+        }
+        catch (COMException) { } // The window may close during navigation.
+        catch (Microsoft.CSharp.RuntimeBinder.RuntimeBinderException) { } // A different shell view.
+    }
+
+    async void ShowOutput(object sender, RoutedEventArgs e)
     {
         var button = e.OriginalSource as Button;
         if (button == null || button.Tag == null) return;
@@ -306,12 +341,18 @@ public partial class MainWindow : Window
         IntPtr item;
         if (SHParseDisplayName(output, IntPtr.Zero, out item, 0, IntPtr.Zero) == 0)
         {
+            int status;
             try
             {
                 // A zero child count selects the single absolute item in its parent folder.
-                if (SHOpenFolderAndSelectItems(item, 0, IntPtr.Zero, 0) == 0) return;
+                status = SHOpenFolderAndSelectItems(item, 0, IntPtr.Zero, 0);
             }
             finally { Marshal.FreeCoTaskMem(item); }
+            if (status == 0)
+            {
+                await CheckSelection(output);
+                return;
+            }
         }
         MessageBox.Show(this, output, "Saved book");
     }
