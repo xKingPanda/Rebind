@@ -53,3 +53,10 @@ To exercise portable preferences with a directory that actually blocks new files
 The library check uses temporary copies of EPUB files. It skips filenames containing `(cleaned)`.
 
 Each row reports HTML files, reading fixes and spacing fixes. The test checks original file hashes, resources, references and text apart from whitespace and reading delimiters. It runs cleanup again to catch repeated edits.
+
+## Japanese readings
+
+Run `pwsh -NoProfile -STA -File tests/check.ps1` after building. The test creates its own EPUBs.
+
+- `PASS Japanese notes and explicit furigana` checks that `予定（たぶん）` and ASCII parentheses stay in the sentence. Rebind formats explicit readings such as `山《やま》` and `｜東京《とうきょう》`. This rule leaves genuine readings written in parentheses as ordinary text, too.
+- `PASS unrelated anchors leave plain prose intact` checks that repeated reading markers in one chapter cannot turn plain headings and bold text elsewhere into ruby. The test also verifies recovery of the marked readings.

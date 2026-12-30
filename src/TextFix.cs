@@ -8,12 +8,9 @@ static class TextFix
 {
     const string Kanji = @"[㐀-䶿一-鿿々〆〇ヶヵ豈-﫿]";
     const string Reading = @"(?<reading>[ぁ-ゖァ-ヺーゝゞヽヾ゙゚・]{1,80})";
-    const string Aozora = @"(?:[｜|](?<base>[^\s｜|《》]{1,60})|(?<![｜|])(?<!"
-        + Kanji + @")(?<base>" + Kanji + @"+))《" + Reading + @"》";
-    const string Parentheses = @"|(?<!" + Kanji + @")(?<base>" + Kanji + @"+)(?:（" + Reading + @"）|\(" + Reading + @"\))";
+    static readonly Regex Aozora = new Regex(@"(?:[｜|](?<base>[^\s｜|《》]{1,60})|(?<![｜|])(?<!"
+        + Kanji + @")(?<base>" + Kanji + @"+))《" + Reading + @"》");
     const string Japanese = @"㐀-䶿一-鿿々〆〇ぁ-ゖァ-ヺーゝゞヽヾ豈-﫿";
-    static readonly Regex Inclusive = new Regex(Aozora + Parentheses);
-    static readonly char[] ReadingOpeners = { '《', '（', '(' };
     static readonly char[] GapCharacters = { ' ', '\t', '\r', '\n', '\u00a0' };
     static readonly Regex Gap = new Regex(@"(?<=[" + Japanese + @"「『（])[ \t\r\n\u00a0]+(?=[" + Japanese + @"、。！？）」』])");
     static readonly Regex Inline = new Regex(@"(^|(?<=;))\s*(?:display\s*:\s*(?:inline(?:-block)?|block|contents|none)|(?:-webkit-|-epub-)?ruby-position\s*:\s*(?:under|after|inter-character))\s*(?:!\s*important\s*)?(?:;|$)", RegexOptions.IgnoreCase);
@@ -105,7 +102,7 @@ static class TextFix
             else if (text != null && !(text is XCData))
             {
                 if (english) FixEnglishSpacing(text, result);
-                FixText(text, readings, result);
+                FixText(text, result);
             }
         }
         foreach (XElement ruby in element.Elements(element.Name.Namespace + "ruby"))
@@ -193,42 +190,18 @@ static class TextFix
         if (changed) result.Readings++;
     }
 
-    static void FixText(XText text, ReadingIndex readings, Result result)
+    static void FixText(XText text, Result result)
     {
         string value = text.Value;
         XNamespace ns = text.Parent.Name.Namespace;
         int cursor = 0;
         List<XNode> nodes = null;
-        Match first = value.IndexOfAny(ReadingOpeners) < 0 ? Match.Empty : Inclusive.Match(value);
+        Match first = value.IndexOf('《') < 0 ? Match.Empty : Aozora.Match(value);
         for (Match m = first; m.Success; m = m.NextMatch())
         {
             string word = m.Groups["base"].Value, kana = m.Groups["reading"].Value;
-            int start = m.Index;
-            if (!m.Value.EndsWith("》", StringComparison.Ordinal))
-            {
-                if (!readings.IsReading(kana)) continue;
-                int parts = kana.Count(c => c == 'の');
-                while (parts-- > 0 && start > cursor && value[start - 1] == 'の')
-                {
-                    int p = start - 1;
-                    while (p > cursor && Regex.IsMatch(value[p - 1].ToString(), Kanji)) p--;
-                    if (p == start - 1) break;
-                    start = p;
-                }
-                word = value.Substring(start, m.Index + word.Length - start);
-                if (word.Length >= 5 && kana.Length < word.Length && word.IndexOf('の') < 0)
-                {
-                    int boundary = word.LastIndexOfAny(new[] { '県', '国', '市', '郡' }, word.Length - 2);
-                    if (boundary >= 1 && boundary < word.Length - 1)
-                    {
-                        start += boundary + 1;
-                        word = word.Substring(boundary + 1);
-                    }
-                    else continue;
-                }
-            }
             if (nodes == null) nodes = new List<XNode>();
-            if (start > cursor) nodes.Add(new XText(CloseGaps(value.Substring(cursor, start - cursor), result)));
+            if (m.Index > cursor) nodes.Add(new XText(CloseGaps(value.Substring(cursor, m.Index - cursor), result)));
             nodes.Add(new XElement(ns + "ruby", word, new XElement(ns + "rt", kana)));
             result.Readings++;
             cursor = m.Index + m.Length;
