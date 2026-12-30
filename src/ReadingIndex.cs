@@ -9,8 +9,8 @@ sealed class ReadingIndex
     const string Han = @"[㐀-䶿一-鿿々〆〇ヶヵ豈-﫿]{1,12}";
     const string Base = @"(?:[０-９0-9]{0,4}" + Han + @"|[ａ-ｚＡ-Ｚ]{1,10})";
     const string Kana = @"[ぁ-ゖァ-ヺーゝゞヽヾ゙゚・]{1,30}";
-    const string Marker = @"<a\s*(?:/>|>\s*</a>)";
-    static readonly Regex Pair = new Regex(Base + Marker + Kana + @"\s*(?:" + Marker + "|</p>)");
+    const string Marker = @"<a\s*(?:/>|></a>)";
+    static readonly Regex Pair = new Regex(Base + Marker + Kana + @"\s*" + Marker);
     static readonly Regex Word = new Regex("^" + Base + "$");
     static readonly Regex Sound = new Regex("^" + Kana + "$");
     int count;
@@ -24,7 +24,7 @@ sealed class ReadingIndex
     static bool EmptyAnchor(XNode node)
     {
         var e = node as XElement;
-        return e != null && e.Name.LocalName == "a" && !e.HasAttributes && !e.HasElements && String.IsNullOrWhiteSpace(e.Value);
+        return e != null && e.Name == e.Parent.Name.Namespace + "a" && !e.HasAttributes && e.FirstNode == null;
     }
 
     public void Restore(XElement parent, Result result)
@@ -38,15 +38,15 @@ sealed class ReadingIndex
             var kana = marker.NextNode as XText;
             if (word == null || kana == null || word is XCData || kana is XCData) continue;
             var end = kana.NextNode;
-            if (!EmptyAnchor(end) && !(end == null && parent.Name.LocalName == "p" && count >= 3)) continue;
+            if (!EmptyAnchor(end)) continue;
             string key = word.Value.Trim(), reading = kana.Value.Trim();
             if (!Sound.IsMatch(reading)) continue;
-            bool kanaGloss = count >= 10 && EmptyAnchor(word.PreviousNode) && EmptyAnchor(end)
+            bool kanaGloss = count >= 10 && EmptyAnchor(word.PreviousNode)
                 && Regex.IsMatch(key, "^[ぁ-ん]{1,6}$") && Regex.IsMatch(reading, "^[ァ-ンー]{1,6}$");
             if (!Word.IsMatch(key) && !kanaGloss) continue;
             if (count < 3 && !EmptyAnchor(word.PreviousNode)) continue;
             if (EmptyAnchor(word.PreviousNode)) word.PreviousNode.Remove();
-            if (end != null) end.Remove();
+            end.Remove();
             string indent = word.Value.Substring(0, word.Value.Length - word.Value.TrimStart().Length);
             if (indent.Contains("　")) word.AddBeforeSelf(new XText(indent));
             word.ReplaceWith(Ruby(ns, key, reading));
