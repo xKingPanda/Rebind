@@ -56,6 +56,8 @@ function Test-Reveal($process, $path) {
     $limit = [DateTime]::UtcNow.AddSeconds(15)
     $sawFolder = $false
     $selected = 0
+    $itemCount = 0
+    $foundBook = $false
     do {
         Start-Sleep -Milliseconds 250
         $windows = $shell.Windows()
@@ -63,16 +65,30 @@ function Test-Reveal($process, $path) {
             $folder = $windows.Item($i)
             if ($folder.Document.Folder.Self.Path -ne (Split-Path -Parent $path)) { continue }
             $sawFolder = $true
+            $itemCount = $folder.Document.Folder.Items().Count
             $items = $folder.Document.SelectedItems()
             $selected = $items.Count
-            if ($items.Count -eq 1 -and $items.Item(0).Path -eq $path) {
+            $matched = $selected -eq 1 -and $items.Item(0).Path -eq $path
+            if (!$matched -and $itemCount -eq 2) {
+                $root = [Windows.Automation.AutomationElement]::FromHandle([IntPtr]$folder.HWND)
+                $condition = [Windows.Automation.PropertyCondition]::new(
+                    [Windows.Automation.AutomationElement]::ControlTypeProperty, [Windows.Automation.ControlType]::ListItem)
+                $list = $root.FindAll([Windows.Automation.TreeScope]::Descendants, $condition)
+                foreach ($entry in $list) {
+                    if ($entry.Current.Name -notin 'Sample (cleaned)', 'Sample (cleaned).epub') { continue }
+                    $foundBook = $true
+                    $matched = $entry.GetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern).Current.IsSelected
+                    if ($matched) { break }
+                }
+            }
+            if ($matched) {
                 $folder.Quit()
-                Write-Host 'PASS File Explorer selected the saved sample beside the original'
+                Write-Host "PASS File Explorer selected the saved sample beside the original (Shell count $selected, UI Automation checked $foundBook)"
                 return
             }
         }
     } while ([DateTime]::UtcNow -lt $limit)
-    throw "File Explorer did not select the cleaned copy. Windows $($windows.Count), folder found $sawFolder, selected $selected."
+    throw "File Explorer did not select the cleaned copy. Windows $($windows.Count), folder found $sawFolder, items $itemCount, sample visible $foundBook, selected $selected."
 }
 $work = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\rebind-$([guid]::NewGuid())"
 $copy = Join-Path $work.FullName 'test.msix'
@@ -91,8 +107,9 @@ try {
     if ((Get-FileHash $exe).Hash -ne (Get-FileHash (Join-Path (Split-Path $Package) 'unpacked\Rebind.exe')).Hash) {
         throw 'Installed binary differs from the candidate'
     }
-    $sample = Join-Path $work.FullName 'Sample.epub'
-    $cleaned = Join-Path $work.FullName 'Sample (cleaned).epub'
+    $books = New-Item -ItemType Directory -Path "$work\Sample books"
+    $sample = Join-Path $books.FullName 'Sample.epub'
+    $cleaned = Join-Path $books.FullName 'Sample (cleaned).epub'
     Copy-Item -LiteralPath "$PSScriptRoot\..\store\Sample.epub" -Destination $sample
     $originalHash = (Get-FileHash -LiteralPath $sample).Hash
     foreach ($launch in 1,2) {
@@ -111,7 +128,7 @@ try {
             } else {
                 $null = Find-Element $process 'No changes found'
                 if ((Get-FileHash -LiteralPath $cleaned).Hash -ne $savedHash -or
-                    @(Get-ChildItem -LiteralPath $work.FullName -Filter '*.epub').Count -ne 2) {
+                    @(Get-ChildItem -LiteralPath $books.FullName -Filter '*.epub').Count -ne 2) {
                     throw 'The second launch changed or duplicated the saved book.'
                 }
             }
