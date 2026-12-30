@@ -53,7 +53,11 @@ function Write-StoreScreenshot($Name, $Title, $Caption, $Left, $Right) {
     try { $encoder.Save($stream) } finally { $stream.Dispose() }
 }
 
-Write-StoreScreenshot '01-Themes' 'Clean up English and Japanese ebooks' `
-    'Drop in one EPUB or a whole batch. Choose light or dark mode.' home dark
-Write-StoreScreenshot '02-Results' 'Check the results for each book' `
-    'Find each corrected copy beside the original.' done batch
+Write-StoreScreenshot '01-Changes' 'See what changed in your book' `
+    'Compare broken lines and Japanese readings with the cleaned copy.' english-light furigana-dark
+Write-StoreScreenshot '02-Results' 'Find your cleaned copies' `
+    'Open the folder for one book or check the results of a whole batch.' done batch
+Write-StoreScreenshot '03-Retry' 'Keep your originals' `
+    'Skip unnecessary copies. Restore a missing file and retry just that book.' unchanged failed
+Write-StoreScreenshot '04-Themes' 'Clean up ebooks offline' `
+    'Choose a light or dark window. Your books stay on your computer.' home dark
