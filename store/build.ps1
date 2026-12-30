@@ -7,6 +7,12 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot
+if ($Store -and $env:GITHUB_ACTIONS -eq 'true') {
+    $commit = git -C $root rev-parse HEAD
+    if ($LASTEXITCODE -or $commit -cne $env:GITHUB_SHA) { throw 'Checkout does not match the workflow commit.' }
+    $changes = git -C $root status --porcelain -- src store
+    if ($LASTEXITCODE -or $changes) { throw 'Source or packaging files changed before the build.' }
+}
 $MakeAppx = (Resolve-Path -LiteralPath $MakeAppx).Path
 $manifest = [xml](Get-Content -Raw "$PSScriptRoot\AppxManifest.xml")
 $identity = $manifest.Package.Identity
@@ -23,6 +29,9 @@ Copy-Item "$root\src" $work -Recurse
 & "$work\src\build.cmd"
 if ($LASTEXITCODE) { throw 'Rebind compilation failed.' }
 $version = [version](Get-Item "$work\Rebind.exe").VersionInfo.FileVersion
+if ([Reflection.AssemblyName]::GetAssemblyName("$work\Rebind.exe").Version -ne $version) {
+    throw 'The assembly and file versions must match.'
+}
 if ($version.Revision -ne 0) { throw 'The Store reserves the fourth version number. Set it to zero.' }
 $identity.Version = $version.ToString()
 $manifest.Save("$payload\AppxManifest.xml")
@@ -51,7 +60,6 @@ foreach ($test in 'window','rejections','portable') {
 }
 $verified = "$work\Rebind-$version-x64-$label.msix"
 Move-Item -LiteralPath $package -Destination $verified
-Write-Host "Verified $verified"
 
 if ($Store -and $env:GITHUB_ACTIONS -eq 'true' -and $env:RUNNER_ENVIRONMENT -eq 'github-hosted') {
     $hashBefore = (Get-FileHash $verified).Hash
@@ -59,6 +67,7 @@ if ($Store -and $env:GITHUB_ACTIONS -eq 'true' -and $env:RUNNER_ENVIRONMENT -eq 
     if ($LASTEXITCODE -or (Get-FileHash $verified).Hash -ne $hashBefore) { throw 'Installed package check failed.' }
 }
 
+if ($Store -and !$OutputDirectory) { $OutputDirectory = "$work/dist" }
 if ($OutputDirectory) {
     $tag = 'v' + $version.ToString(3)
     if ($env:RELEASE_TAG) {
@@ -68,10 +77,17 @@ if ($OutputDirectory) {
             throw "Release tag or channel does not match $tag."
         }
     }
-    New-Item -ItemType Directory $OutputDirectory | Out-Null
+    $OutputDirectory = (New-Item -ItemType Directory $OutputDirectory).FullName
     Copy-Item -LiteralPath $verified -Destination $OutputDirectory
     $exe = "$OutputDirectory/Rebind.exe"
     Copy-Item -LiteralPath "$work/unpacked/Rebind.exe" -Destination $exe
-    $hash = (Get-FileHash $exe).Hash.ToLowerInvariant()
-    [IO.File]::WriteAllText("$exe.sha256", "$hash  Rebind.exe" + [char]10)
+    if ($Store) {
+        $candidate = & "$PSScriptRoot/candidate.ps1" -Directory $OutputDirectory -Record
+        Write-Host ($candidate | ConvertTo-Json)
+    } else {
+        $hash = (Get-FileHash $exe).Hash.ToLowerInvariant()
+        [IO.File]::WriteAllText("$exe.sha256", "$hash  Rebind.exe" + [char]10)
+    }
+    $verified = Join-Path $OutputDirectory (Split-Path $verified -Leaf)
 }
+Write-Host "Verified $verified"

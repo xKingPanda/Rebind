@@ -2,6 +2,14 @@
 param([switch]$Publish)
 
 $ErrorActionPreference = 'Stop'
+if ($Publish) {
+    $dist = "$PSScriptRoot/../dist"
+    $candidate = & "$PSScriptRoot/candidate.ps1" -Directory $dist
+    $version = [version]$candidate.version
+    if ($env:GITHUB_REF_NAME -cne ('v' + $version.ToString(3))) {
+        throw 'Expected a stable tag matching the packaged version.'
+    }
+}
 $api = 'https://manage.devcenter.microsoft.com/v1.0/my/applications/9MZ84BWPNXCL'
 foreach ($name in 'TENANT_ID','CLIENT_ID','CLIENT_SECRET') {
     if (![Environment]::GetEnvironmentVariable($name)) { throw "Missing STORE_$name in microsoft-store." }
@@ -31,13 +39,8 @@ $previous = Get-SinglePackage $current
 Write-Host "Published Rebind version: $($previous.version)"
 if (!$Publish) { return }
 
-$dist = "$PSScriptRoot/../dist"
-$version = [version](Get-Item "$dist/Rebind.exe").VersionInfo.FileVersion
-if ($version.Revision -ne 0 -or $env:GITHUB_REF_NAME -cne ('v' + $version.ToString(3))) {
-    throw 'Expected a stable tag matching the packaged version.'
-}
 if ($version -le [version]$previous.version) { throw 'Increase the published version before submitting.' }
-$file = "Rebind-$version-x64-Store.msix"
+$file = $candidate.package
 $zip = Join-Path ([IO.Path]::GetTempPath()) "$([guid]::NewGuid()).zip"
 Compress-Archive -LiteralPath "$dist/$file" -DestinationPath $zip
 try {
