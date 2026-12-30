@@ -21,7 +21,7 @@ internal sealed class RepairExample
 
     internal static string Excerpt(string text, int difference)
     {
-        if (text.Length <= Limit) return text;
+        if (text.Length == 0) return text;
         int start = Math.Max(0, difference - 60);
         if (start > 0 && Char.IsLowSurrogate(text[start])) start--;
         int end = Math.Min(text.Length, start + Limit - 2);

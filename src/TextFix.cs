@@ -76,6 +76,8 @@ static class TextFix
                 result.Spacing++;
             }
         }
+        XText fragment = null;
+        string fragmentBefore = null;
         int breaks = 0, blanks = 0;
         foreach (XNode node in element.Nodes().ToArray())
         {
@@ -106,7 +108,11 @@ static class TextFix
                 string before = text.Value;
                 if (english) FixEnglishSpacing(text, result);
                 FixText(text, result);
-                if (prose && original == null && text.Parent != null) result.Remember(before, text.Value);
+                if (prose && original == null && fragment == null && text.Parent != null && before != text.Value && result.HasRoom)
+                {
+                    fragment = text;
+                    fragmentBefore = before;
+                }
             }
         }
         foreach (XElement ruby in element.Elements(element.Name.Namespace + "ruby"))
@@ -117,6 +123,8 @@ static class TextFix
         }
         if (original != null && result.Spacing != spacing)
             result.Remember(original, RepairExample.PlainParagraph(element));
+        else if (fragment != null)
+            result.Remember(fragmentBefore, fragment.Value);
     }
 
     internal static void FixEnglishSpacing(XText text, Result result)
