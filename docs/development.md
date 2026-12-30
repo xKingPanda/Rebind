@@ -52,7 +52,9 @@ To start a batch from PowerShell, pass each book as a separate argument.
 
 ## Windows installation checks
 
-On a disposable GitHub-hosted Windows runner, the Store build tests a separately signed copy. The test installs the package and checks the executable. It opens the sample, switches themes, visits both comparison pages and checks that File Explorer selects the cleaned copy. It launches the installed app again with that copy, checks that the theme persisted and confirms that no third book appeared. The test removes its installation and temporary certificates. The build verifies that the unsigned upload package stayed unchanged. This check runs only on hosted runners.
+On a disposable GitHub-hosted Windows runner, the Store build tests a separately signed copy. The test installs the package and checks the executable. It opens the sample, switches themes, visits both comparison pages and finds **Show in folder**. With a desktop shell it also checks that File Explorer selects the cleaned copy. A warning means the runner had no desktop shell and selection still needs a desktop check.
+
+The test launches the installed app again with the saved copy, checks that the theme persisted and confirms that no third book appeared. It removes its installation and temporary certificates. The build verifies that the unsigned upload package stayed unchanged. This check runs only on hosted runners.
 
 To exercise portable preferences with a directory that actually blocks new files, run `pwsh -NoProfile -File tests/portable.ps1 -CheckDirectory` after building and staging the sample. The test changes permissions only on its own temporary directory and checks that the write probe fails. Windows CI runs this test automatically.
 

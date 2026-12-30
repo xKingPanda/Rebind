@@ -17,6 +17,9 @@ interface IActivationManager {
         [MarshalAs(UnmanagedType.LPWStr)] string args, uint flags, out uint pid);
 }
 public static class PackageLaunch {
+    [DllImport("user32.dll")]
+    public static extern IntPtr GetShellWindow();
+
     public static uint Start(string id, string args) {
         uint pid;
         ((IActivationManager)new ActivationManager()).ActivateApplication(id, args, 0, out pid);
@@ -43,14 +46,25 @@ function Invoke-Button($process, $label) {
     $button.GetCurrentPattern([Windows.Automation.InvokePattern]::Pattern).Invoke()
 }
 function Test-Reveal($process, $path) {
+    $null = Find-Element $process 'Show in folder'
+    if ([PackageLaunch]::GetShellWindow() -eq [IntPtr]::Zero) {
+        Write-Warning 'No desktop shell on this runner. Check Explorer selection on an installed desktop build.'
+        return
+    }
     $shell = New-Object -ComObject Shell.Application
     Invoke-Button $process 'Show in folder'
     $limit = [DateTime]::UtcNow.AddSeconds(15)
+    $sawFolder = $false
+    $selected = 0
     do {
         Start-Sleep -Milliseconds 250
-        foreach ($folder in $shell.Windows()) {
+        $windows = $shell.Windows()
+        for ($i = 0; $i -lt $windows.Count; $i++) {
+            $folder = $windows.Item($i)
             if ($folder.Document.Folder.Self.Path -ne (Split-Path -Parent $path)) { continue }
+            $sawFolder = $true
             $items = $folder.Document.SelectedItems()
+            $selected = $items.Count
             if ($items.Count -eq 1 -and $items.Item(0).Path -eq $path) {
                 $folder.Quit()
                 Write-Host 'PASS File Explorer selected the saved sample beside the original'
@@ -58,7 +72,7 @@ function Test-Reveal($process, $path) {
             }
         }
     } while ([DateTime]::UtcNow -lt $limit)
-    throw 'File Explorer did not select the cleaned copy.'
+    throw "File Explorer did not select the cleaned copy. Windows $($windows.Count), folder found $sawFolder, selected $selected."
 }
 $work = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\rebind-$([guid]::NewGuid())"
 $copy = Join-Path $work.FullName 'test.msix'
