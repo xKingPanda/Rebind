@@ -16,15 +16,7 @@ sealed class ReadingIndex
     static readonly Regex Sound = new Regex("^" + Kana + "$");
     static readonly Regex Candidate = new Regex("(" + Han + @"|[ａ-ｚＡ-Ｚ]{1,10})(" + Kana + ")");
     readonly Dictionary<string, HashSet<string>> known = new Dictionary<string, HashSet<string>>();
-    int count, parentheses, existingRuby;
-    static readonly Regex Bracketed = new Regex(Han + "[（(]" + Kana + "[）)]");
-
-    public bool IsReading(string kana)
-    {
-        if (parentheses >= 6 && parentheses > existingRuby) return true;
-        return existingRuby == 0 && kana.Length <= 6 && Regex.IsMatch(kana, "^[ぁ-ゖー]+$")
-            && !Regex.IsMatch(kana, "^(の|は|を|が|について)|です$|ます$|など$");
-    }
+    int count;
 
     public ReadingIndex()
     {
@@ -49,8 +41,6 @@ sealed class ReadingIndex
     public void Learn(byte[] data)
     {
         string html = Encoding.UTF8.GetString(data);
-        parentheses += Bracketed.Matches(html).Count;
-        existingRuby += Regex.Matches(html, @"<ruby\b").Count;
         if (!html.Contains("<a")) return;
         foreach (Match pair in Pair.Matches(html))
         {
