@@ -35,6 +35,9 @@ function Test-Lines {
   if ([IO.File]::ReadAllText($saved) -cne "<html><body>$expected</body></html>".Replace('<br/>',$br)) {throw "Unexpected $type lines"}
   if ([Book]::Clean($saved).Output -or (Get-FileHash $book).Hash -ne $hash) {throw "Unstable $type line repair"}
  }
+ $book="$dir\nonempty.xhtml"
+ [IO.File]::WriteAllText($book,'<html><body><p>He ran.<br>little words</br>because his train arrived.</p></body></html>')
+ if ([Book]::Clean($book).Output) {throw 'Unexpected rewrite of nonempty XHTML break'}
  $book="$dir\emphasis.epub"
  $zip=[IO.Compression.ZipFile]::Open($book,'Create')
  try {

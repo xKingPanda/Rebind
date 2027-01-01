@@ -87,6 +87,7 @@ $example='<a/>車<a/>くるま<a/>'
 $gloss='<a/>せりふ<a/>セリフ<a/>'
 Test-ReadingNotes hidden ("<!--"+($example*10)+"--><code>"+($example*10)+"</code>東京<a/>です<a/>。"+$gloss)
 Test-ReadingNotes incomplete ('東京<a/>です<a/>。'*3)
+Test-ReadingNotes separated '<a/>私<a/> は<a/>歩く。<a/>学校 <a/> へ <a/>行った。'
 $adjacentReadings="$dir\shared-anchor.epub"
 $zip=[IO.Compression.ZipFile]::Open($adjacentReadings,'Create')
 try {
