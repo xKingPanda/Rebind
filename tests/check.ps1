@@ -83,21 +83,38 @@ $notes='予定（たぶん）、雨(ときどき)、秘密（のようなもの�
 Test-ReadingNotes frequent $notes
 Test-ReadingNotes mixed $notes -WithReadings
 'PASS Japanese notes and explicit furigana'
-$indexed="$dir\indexed.epub"
-$zip=[IO.Compression.ZipFile]::Open($indexed,'Create')
-$unmarked='<h2>金かね？</h2><strong>車くるまで</strong><b>車（たぶん）</b>'
-$ordinary='<p>東京<a/>です</p><p>私<a/>は</p><p>海<a><!-- Preserve --></a>うみ<a/></p><p>雨<a/>あめ<a><![CDATA[ ]]></a></p><p>山<a><?keep note?></a>やま<a/></p><p>空<a> </a>そら<a/></p>'
+$example='<a/>車<a/>くるま<a/>'
+$gloss='<a/>せりふ<a/>セリフ<a/>'
+Test-ReadingNotes hidden ("<!--"+($example*10)+"--><code>"+($example*10)+"</code>東京<a/>です<a/>。"+$gloss)
+Test-ReadingNotes incomplete ('東京<a/>です<a/>。'*3)
+$adjacentReadings="$dir\shared-anchor.epub"
+$zip=[IO.Compression.ZipFile]::Open($adjacentReadings,'Create')
 try {
  Add-Page META-INF/container.xml '<container><rootfile full-path="book.opf"/></container>'
  Add-Page book.opf '<package/>'
- Add-Page index.xhtml ('<html><body>'+('<p><a/>車<a/>くるま<a/></p>'*10)+'</body></html>')
+ Add-Page chapter.xhtml '<html><body><p><a/>雨<a/>あめ<a/>空<a/>そら<a/></p></body></html>'
+} finally { $zip.Dispose() }
+$pair=[Book]::Clean($adjacentReadings)
+if ($pair.Readings -ne 2 -or !(Read-Page $pair.Output chapter.xhtml).Contains('<p><ruby>雨<rt>あめ</rt></ruby><ruby>空<rt>そら</rt></ruby></p>')) {throw 'Shared boundary between readings'}
+if ([Book]::Clean($pair.Output).Output) {throw 'Repeated shared anchor repair'}
+$indexed="$dir\indexed.epub"
+$zip=[IO.Compression.ZipFile]::Open($indexed,'Create')
+$unmarked='<h2>金かね？</h2><strong>車くるまで</strong><b>車（たぶん）</b>'
+$ordinary='<p>東京<a/>です</p><p>私<a/>は</p><p>東京<a/>です<a/>。</p><p><a/>私<a/>は</p>'
+$ordinary+='<p><a/>海<a><!-- Preserve --></a>うみ<a/></p><p><a/>雨<a/>あめ<a><![CDATA[ ]]></a></p><p><a/>山<a><?keep note?></a>やま<a/></p><p><a/>空<a> </a>そら<a/></p>'
+$ordinary+='<p><a id="top"/>駅<a/>です<a/></p><p><a> </a>朝<a/>です<a/></p>'
+try {
+ Add-Page META-INF/container.xml '<container><rootfile full-path="book.opf"/></container>'
+ Add-Page book.opf '<package/>'
+ Add-Page index.xhtml ('<html><body><p>'+($example*10)+$gloss+'</p><p>'+($example*9)+$gloss+'</p></body></html>')
  Add-Page story.xhtml "<html><body>$unmarked</body></html>"
- Add-Page ordinary.xhtml "<html><body>$ordinary</body></html>"
+ Add-Page ordinary.xhtml "<html><body>$ordinary<p>$gloss</p></body></html>"
 } finally { $zip.Dispose() }
 $repaired=[Book]::Clean($indexed)
 if (!(Read-Page $repaired.Output story.xhtml).Contains($unmarked)) {throw 'Unmarked Japanese prose changed after unrelated anchors'}
 if (!(Read-Page $repaired.Output ordinary.xhtml).Contains($ordinary)) {throw 'Incomplete markers or anchor contents changed'}
-if ($repaired.Readings -ne 10 -or !(Read-Page $repaired.Output index.xhtml).Contains('<ruby>車<rt>くるま</rt></ruby>')) {throw 'Explicit anchor recovery changed'}
+$indexPage=Read-Page $repaired.Output index.xhtml
+if ($repaired.Readings -ne 20 -or !$indexPage.Contains('<ruby>車<rt>くるま</rt></ruby><ruby>せりふ<rt>セリフ</rt></ruby>') -or !$indexPage.Contains('<a />せりふ<a />セリフ<a />')) {throw 'Expected a kana gloss only beside ten complete readings'}
 if ([Book]::Clean($repaired.Output).Output) {throw 'Repeated anchor repairs'}
 'PASS unrelated anchors leave plain prose intact'
 "PASS $dir"
