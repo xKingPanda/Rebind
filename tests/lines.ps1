@@ -1,6 +1,9 @@
 function Test-Lines {
  $source=@'
 <p>One<br/>more<br/>word<br/>for<br/>you here.</p>
+<p>To walk<br/>a<br/>little more.</p>
+<p class="list">black<br/>green<br/>dark blue</p>
+<p>one<br/>two<br/>three</p>
 <p lang="ja">彼は駅まで歩い <br/>
  ていた。</p>
 <p>One<br/>more.</p><p>One<br/>More<br/>word now.</p>
@@ -9,6 +12,7 @@ function Test-Lines {
 <p>前の行<br/>　あたらしい行</p><p>春の空<br/>明るい空</p>
 '@
  $expected=$source.Replace('One<br/>more<br/>word<br/>for<br/>you here.', 'One more word for you here.').
+     Replace('To walk<br/>a<br/>little more.', 'To walk a little more.').
      Replace('One<br/>More<br/>word now.', 'One<br/>More word now.') -replace '歩い <br/>\r?\n ていた', '歩いていた'
  $protected='<p>He said<br><span>some words</span></br>to me</p><p class="verse"/><p class="verse"/>'
  $book="$dir\lines.epub"
