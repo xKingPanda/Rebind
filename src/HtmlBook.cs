@@ -17,6 +17,7 @@ static class HtmlBook
         Options, TimeSpan.FromSeconds(2));
     static readonly Regex Attribute = new Regex(@"\s+([\w:.-]+)(?:\s*=\s*(?:""(?<value>[^""]*)""|'(?<value>[^']*)'|(?<value>[^\s""'=<>]+)))?", Options);
     static readonly Regex BareBreak = new Regex(@"\G<br\s*/?>([^<]+)", Options);
+    static readonly Regex XmlBreak = new Regex(@"\G<br\s*/>([^<]+)", RegexOptions.CultureInvariant);
     static readonly HashSet<string> Void = new HashSet<string>(
         "area base br col embed hr img input link meta param source track wbr".Split(' '));
     static readonly HashSet<string> Containers = new HashSet<string>(
@@ -97,7 +98,7 @@ static class HtmlBook
                     var breaks = new List<Match>();
                     while (scope.Name == "p" && i - token.Index < 65536)
                     {
-                        Match br = BareBreak.Match(source, i);
+                        Match br = (xml ? XmlBreak : BareBreak).Match(source, i);
                         if (!br.Success) break;
                         lines.Add(new XText(br.Groups[1].Value));
                         breaks.Add(br);
@@ -109,7 +110,6 @@ static class HtmlBook
                     for (int part = 0; part < lines.Count; part++)
                     {
                         var text = lines[part];
-                        if (text.Value.Length == 0) continue;
                         int start = part == 0 ? token.Index : breaks[part - 1].Groups[1].Index;
                         if (part > 0) output.Append(source, breaks[part - 1].Index, start - breaks[part - 1].Index);
                         if (english) TextFix.FixEnglishSpacing(text, result);

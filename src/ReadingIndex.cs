@@ -23,14 +23,13 @@ sealed class ReadingIndex
         var kana = middle.NextNode as XText;
         return word != null && kana != null && !(word is XCData) && !(kana is XCData)
             && EmptyAnchor(word.PreviousNode) && EmptyAnchor(middle) && EmptyAnchor(kana.NextNode)
-            && Sound.IsMatch(kana.Value.Trim());
+            && !Char.IsWhiteSpace(word.Value.Last()) && Sound.IsMatch(kana.Value);
     }
 
     public void Restore(XElement parent, Result result)
     {
         XNamespace ns = parent.Name.Namespace;
         if (parent.Element(ns + "a") == null) return;
-        // Adjacent readings can share an anchor. Check both boundaries before removing either.
         var markers = parent.Elements(ns + "a").Where(CompleteMarkers).ToArray();
         bool allowGloss = markers.Count(m => Word.IsMatch(((XText)m.PreviousNode).Value.Trim())) >= 10;
         foreach (var marker in markers)
@@ -38,7 +37,7 @@ sealed class ReadingIndex
             if (marker.Parent == null) continue;
             var word = (XText)marker.PreviousNode;
             var kana = (XText)marker.NextNode;
-            string key = word.Value.Trim(), reading = kana.Value.Trim();
+            string key = word.Value.TrimStart(), reading = kana.Value;
             bool kanaGloss = allowGloss
                 && Regex.IsMatch(key, "^[ぁ-ん]{1,6}$") && Regex.IsMatch(reading, "^[ァ-ンー]{1,6}$");
             if (!Word.IsMatch(key) && !kanaGloss) continue;
