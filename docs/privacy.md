@@ -4,13 +4,13 @@ Rebind processes ebooks on your computer. It does not send your books, file name
 
 ## Files on your computer
 
-Rebind reads the books you open, including any personal information in their text, metadata, or file paths. It shows file names and processing results in the window. The development build holds up to three short examples per saved book in memory. Starting another cleanup replaces the results. Rebind does not write a separate excerpt file or keep a book history.
+Rebind reads the books you open, including any personal information in their text, metadata, or file paths. It shows file names and processing results in the window. Portable 1.4.2 holds up to three short examples per saved book in memory. Starting another cleanup replaces the results. Rebind does not write a separate excerpt file or keep a book history.
 
 Rebind writes a temporary file beside each original. When it saves a cleaned copy, it renames that file and leaves the original intact. It tries to remove temporary files after processing. An interruption can leave temporary files behind. You can delete the cleaned copies and leftover temporary files in File Explorer.
 
 If you use a shared or synced folder, its sharing and sync settings also apply to the files Rebind creates there.
 
-The Microsoft Store app and earlier portable versions save your theme in `Rebind\theme.txt` under local app data. The development portable build leaves that setting untouched. It reads only `Rebind.theme.txt` beside the executable and creates it only when you change the theme. Without that file, it starts in light mode. In a read-only folder, changes apply to the current session only. Close Rebind before moving the theme file with the executable or deleting the relevant settings file to reset the theme.
+The Microsoft Store app and earlier portable versions save your theme in `Rebind\theme.txt` under local app data. Portable 1.4.2 leaves that setting untouched. It reads only `Rebind.theme.txt` beside the executable and creates it only when you change the theme. Without that file, it starts in light mode. In a read-only folder, changes apply to the current session only. Close Rebind before moving the theme file with the executable or deleting the relevant settings file to reset the theme.
 
 ## Other programs
 

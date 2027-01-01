@@ -449,6 +449,15 @@ public partial class MainWindow : Window
         detail.Text = String.Format("{0} saved  ·  {1} unchanged  ·  {2} failed", saved, completed - saved - failed, failed);
     }
 
+    static string ResolveInput(string path)
+    {
+        try { return Path.GetFullPath(path); }
+        catch (ArgumentException) { return path; }
+        catch (NotSupportedException) { return path; }
+        catch (IOException) { return path; }
+        catch (System.Security.SecurityException) { return path; }
+    }
+
     async void Clean(string[] files)
     {
         if (!AllowDrop || files.Length == 0) return;
@@ -459,7 +468,7 @@ public partial class MainWindow : Window
         retry.ClearValue(AutomationProperties.NameProperty);
         bookName.Text = "";
         footer.Text = "Cleaned copies save beside your originals.";
-        var paths = files.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        var paths = files.Select(ResolveInput).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         bool batch = paths.Length > 1;
         int saved = 0, failed = 0;
         AllowDrop = false;

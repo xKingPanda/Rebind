@@ -42,6 +42,8 @@ Look for `PASS HTML` to verify standalone HTML, HTM and XHTML. These tests compa
 
 The window test also creates EPUBs with English and Japanese paragraphs. It checks spacing, line breaks, ruby, image bytes, repeated cleanup and theme changes. It simulates file drops and startup arguments, including duplicates and a damaged book between valid files. The rejection tests cover malformed, encrypted and signed files.
 
+The window suite runs `tests/lines.ps1` on EPUB, HTML and XHTML. It checks consecutive breaks, indentation, list and verse layout, nonempty breaks and the comparison for a sentence with emphasis. The startup test passes different spellings of one path and verifies that a separate book with the same name still gets its own copy.
+
 Run private library checks locally. For a release, also [test the installed Store app](../store/README.md#check-the-live-release) to verify Start menu activation, File Explorer selection and theme persistence across launches.
 
 To start a batch from PowerShell, pass each book as a separate argument.

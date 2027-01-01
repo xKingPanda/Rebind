@@ -17,6 +17,7 @@ static class HtmlBook
         Options, TimeSpan.FromSeconds(2));
     static readonly Regex Attribute = new Regex(@"\s+([\w:.-]+)(?:\s*=\s*(?:""(?<value>[^""]*)""|'(?<value>[^']*)'|(?<value>[^\s""'=<>]+)))?", Options);
     static readonly Regex BareBreak = new Regex(@"\G<br\s*/?>([^<]+)", Options);
+    static readonly Regex XmlBreak = new Regex(@"\G<br\s*/>([^<]+)", RegexOptions.CultureInvariant);
     static readonly HashSet<string> Void = new HashSet<string>(
         "area base br col embed hr img input link meta param source track wbr".Split(' '));
     static readonly HashSet<string> Containers = new HashSet<string>(
@@ -93,24 +94,34 @@ static class HtmlBook
                 if (scope.Name == null && token.Value.TrimStart('\ufeff').Trim().Length != 0) throw Unsupported();
                 if (scope.Body && !scope.Skip && scope.Prose && (scope.Language == "" || scope.Language == "en" || scope.Language == "ja"))
                 {
-                    var text = new XText(token.Value);
-                    int start = token.Index;
-                    int spacing = result.Spacing;
-                    bool english = scope.Language != "ja";
-                    while (scope.Name == "p" && text.Value.Length < 65536)
+                    var lines = new List<XText> { new XText(token.Value) };
+                    var breaks = new List<Match>();
+                    while (scope.Name == "p" && i - token.Index < 65536)
                     {
-                        Match br = BareBreak.Match(source, i);
-                        if (!br.Success || !TextFix.JoinLine(text, new XText(br.Groups[1].Value), english)) break;
-                        result.Spacing++;
+                        Match br = (xml ? XmlBreak : BareBreak).Match(source, i);
+                        if (!br.Success) break;
+                        lines.Add(new XText(br.Groups[1].Value));
+                        breaks.Add(br);
                         i += br.Length;
                     }
-                    if (english) TextFix.FixEnglishSpacing(text, result);
-                    string cleaned = scope.Language == "en" ? text.Value : TextFix.CloseGaps(text.Value, result);
-                    output.Append(cleaned);
-                    if (result.HasRoom && result.Spacing != spacing && i - start <= RepairExample.MaxParagraph)
+                    int spacing = result.Spacing;
+                    bool english = scope.Language != "ja";
+                    if (breaks.Count > 0) TextFix.JoinLines(lines, english, result);
+                    for (int part = 0; part < lines.Count; part++)
                     {
-                        string before = Regex.Replace(source.Substring(start, i - start), @"<br\s*/?>", "\n", Options);
-                        result.Remember(System.Net.WebUtility.HtmlDecode(before), System.Net.WebUtility.HtmlDecode(cleaned));
+                        var text = lines[part];
+                        int start = part == 0 ? token.Index : breaks[part - 1].Groups[1].Index;
+                        if (part > 0) output.Append(source, breaks[part - 1].Index, start - breaks[part - 1].Index);
+                        if (english) TextFix.FixEnglishSpacing(text, result);
+                        string cleaned = scope.Language == "en" ? text.Value : TextFix.CloseGaps(text.Value, result);
+                        output.Append(cleaned);
+                        while (part < breaks.Count && lines[part + 1].Value.Length == 0) part++;
+                        int end = part < breaks.Count ? breaks[part].Index : i;
+                        if (result.HasRoom && result.Spacing != spacing && end - start <= RepairExample.MaxParagraph)
+                        {
+                            string before = Regex.Replace(source.Substring(start, end - start), @"<br\s*/?>", "\n", Options);
+                            result.Remember(System.Net.WebUtility.HtmlDecode(before), System.Net.WebUtility.HtmlDecode(cleaned));
+                        }
                     }
                     continue;
                 }
@@ -164,7 +175,7 @@ static class HtmlBook
                 {
                     case "lang": case "xml:lang": scope.Language = value.Split('-')[0].ToLowerInvariant(); break;
                     case "xml:space": case "style": case "contenteditable": scope.Skip = true; break;
-                    case "class": scope.Skip |= Regex.IsMatch(value, @"\b(poem|poetry|verse|stanza|lyrics|haiku|tanka|code)\b", Options); break;
+                    case "class": scope.Skip |= Regex.IsMatch(value, @"\b(poem|poetry|verse|stanza|lyrics|haiku|tanka|list|code)\b", Options); break;
                 }
             }
             if (!xml && Regex.IsMatch(name, "^(script|style|title|textarea|iframe|noembed|noframes|xmp)$"))

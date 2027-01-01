@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
@@ -40,14 +41,14 @@ static class TextFix
     static readonly Regex EnglishSpace = new Regex(@"(?<=[A-Za-z0-9])(?<extra> +)(?=[,;:!?]|\.(?![.0-9]))|(?<=[A-Za-z0-9,.!?'”’]) {2,}(?=[A-Za-z0-9“‘])");
     static readonly Regex LatinWord = new Regex("[A-Za-z]{2,}");
     static readonly Regex EnglishContinuation = new Regex(@"^[ \t\r\n]*[a-z]");
-    static readonly Regex EnglishEnd = new Regex(@"[A-Za-z](?:[A-Za-z\u00ad-]| *,)[ \t\r\n]*\z");
+    static readonly Regex EnglishEnd = new Regex(@"(?:[A-Za-z](?:[A-Za-z\u00ad-]| *,)|\b[aI])\z");
 
     static void Visit(XElement element, ReadingIndex readings, Result result, string language, bool prose, int depth = 0)
     {
         if (depth > 256) throw new System.IO.InvalidDataException("This chapter has too many nested elements.");
         string name = element.Name.LocalName;
         if (Protected.Contains(name) || (string)element.Attribute(XNamespace.Xml + "space") == "preserve"
-            || Regex.IsMatch((string)element.Attribute("class") ?? "", @"\b(poem|poetry|verse|stanza|lyrics|haiku|tanka)\b", RegexOptions.IgnoreCase)
+            || Regex.IsMatch((string)element.Attribute("class") ?? "", @"\b(poem|poetry|verse|stanza|lyrics|haiku|tanka|list)\b", RegexOptions.IgnoreCase)
             || Regex.IsMatch((string)element.Attribute(XName.Get("type", "http://www.idpf.org/2007/ops")) ?? "", @"\b(poem|verse|stanza|lyrics)\b")
             || Regex.IsMatch((string)element.Attribute("style") ?? "", @"white-space\s*:\s*(pre|break-spaces)", RegexOptions.IgnoreCase))
             return;
@@ -63,19 +64,7 @@ static class TextFix
         string original = name == "p" && result.HasRoom ? RepairExample.PlainParagraph(element) : null;
         int spacing = result.Spacing;
         readings.Restore(element, result);
-        if (name == "p")
-        {
-            foreach (var br in element.Elements(element.Name.Namespace + "br").Where(b => !b.HasAttributes).ToArray())
-            {
-                var left = br.PreviousNode as XText;
-                var next = br.NextNode as XText;
-                if (left == null || next == null || left is XCData || next is XCData) continue;
-                if (!JoinLine(left, next, english)) continue;
-                next.Remove();
-                br.Remove();
-                result.Spacing++;
-            }
-        }
+        if (name == "p") RepairLines(element, english, result);
         XText fragment = null;
         string fragmentBefore = null;
         int breaks = 0, blanks = 0;
@@ -85,7 +74,7 @@ static class TextFix
             XText text = node as XText;
             if (text != null && String.IsNullOrWhiteSpace(text.Value)) continue;
             XElement child = node as XElement;
-            if (child != null && child.Attributes().All(a => a.Name.LocalName == "class") && !child.Elements().Any() && String.IsNullOrWhiteSpace(child.Value)
+            if (child != null && !child.HasAttributes && !child.Elements().Any() && String.IsNullOrWhiteSpace(child.Value)
                 && !child.Nodes().Any(n => n.NodeType != System.Xml.XmlNodeType.Text))
             {
                 if (child.Name.LocalName == "br")
@@ -136,24 +125,67 @@ static class TextFix
         });
     }
 
-    internal static bool JoinLine(XText left, XText next, bool english)
+    static void RepairLines(XElement paragraph, bool english, Result result)
     {
-        if (IsBrokenLine(left, next)) left.Value += next.Value;
-        else if (english && EnglishEnd.IsMatch(left.Value) && EnglishContinuation.IsMatch(next.Value)
-            && (left.Value.Contains(" ") || next.Value.Contains(" ") || left.Value.EndsWith("-", StringComparison.Ordinal)))
+        XName name = paragraph.Name.Namespace + "br";
+        var breaks = paragraph.Elements(name).ToArray();
+        for (int i = 0; i < breaks.Length; i++)
         {
-            string line = left.Value.TrimEnd(' ', '\r', '\n', '\t');
-            string separator = line.EndsWith("-", StringComparison.Ordinal) || line.EndsWith("\u00ad", StringComparison.Ordinal) ? "" : " ";
-            left.Value = line + separator + next.Value.TrimStart(' ', '\r', '\n', '\t');
+            var first = breaks[i];
+            var left = first.PreviousNode as XText;
+            if (left == null || left is XCData) continue;
+            var lines = new List<XText> { left };
+            var br = first;
+            while (br != null && br.Name == name && !br.HasAttributes && br.FirstNode == null)
+            {
+                var right = br.NextNode as XText;
+                if (right == null || right is XCData) break;
+                lines.Add(right);
+                br = right.NextNode as XElement;
+            }
+            if (lines.Count == 1) continue;
+            i += lines.Count - 2;
+            JoinLines(lines, english, result);
+            foreach (var line in lines.Skip(1).Where(t => t.Value.Length == 0))
+            {
+                line.PreviousNode.Remove();
+                line.Remove();
+            }
         }
-        else return false;
-        return true;
     }
 
-    static bool IsBrokenLine(XText left, XText right)
+    static readonly char[] Layout = { ' ', '\r', '\n', '\t' };
+    static readonly Regex JapaneseEnd = new Regex("[" + Japanese + @"]\z");
+    static readonly Regex JapaneseContinuation = new Regex(@"^[ぁ-ゖ、。]");
+
+    internal static void JoinLines(List<XText> lines, bool english, Result result)
     {
-        return Regex.IsMatch(left.Value, "[" + Japanese + @"]\z") &&
-               Regex.IsMatch(right.Value, @"^[ぁ-ゖ、。]");
+        for (int start = 0; start + 1 < lines.Count; start++)
+        {
+            var joined = new StringBuilder();
+            bool prose = lines[start].Value.Contains(" ");
+            int end = start;
+            while (end + 1 < lines.Count)
+            {
+                string left = lines[end].Value.TrimEnd(Layout);
+                if (end > start) left = left.TrimStart(Layout);
+                string right = lines[end + 1].Value.TrimStart(Layout);
+                bool japanese = JapaneseEnd.IsMatch(left) && JapaneseContinuation.IsMatch(right);
+                if (!japanese && (!english || !EnglishEnd.IsMatch(left) || !EnglishContinuation.IsMatch(right))) break;
+                joined.Append(left);
+                bool hyphen = left.EndsWith("-", StringComparison.Ordinal) || left.EndsWith("\u00ad", StringComparison.Ordinal);
+                if (!japanese && !hyphen) joined.Append(' ');
+                end++;
+                prose |= japanese || hyphen || lines[end].Value.Contains(" ");
+            }
+            if (end > start && prose)
+            {
+                lines[start].Value = joined.Append(lines[end].Value.TrimStart(Layout)).ToString();
+                for (int i = start + 1; i <= end; i++) lines[i].Value = "";
+                result.Spacing += end - start;
+            }
+            start = end;
+        }
     }
 
     static void TrimGap(XText text, Regex gap, Result result)

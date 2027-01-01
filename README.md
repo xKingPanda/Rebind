@@ -9,13 +9,13 @@
 </p>
 
 <p align="center">
-  <a href="https://apps.microsoft.com/detail/9MZ84BWPNXCL"><img src="https://get.microsoft.com/images/en-us%20dark.svg" width="161" height="44" alt="Get Rebind from the Microsoft Store"></a><br>
+  <a href="https://github.com/xKingPanda/Rebind/releases/latest/download/Rebind.exe"><strong>Download portable Rebind.exe</strong></a><br>
   <sub>Free · Windows 10 or 11 · 64-bit · .NET Framework 4.8</sub>
 </p>
 
 <p align="center">
-  <a href="https://github.com/xKingPanda/Rebind/releases/latest/download/Rebind.exe">Download portable Rebind.exe</a> (unsigned)<br>
-  <sub>Windows SmartScreen may show a warning for the portable version.</sub>
+  <sub>The portable app is unsigned. Windows SmartScreen may show a warning.</sub><br>
+  <a href="https://apps.microsoft.com/detail/9MZ84BWPNXCL">Microsoft Store edition (1.3.0)</a> · <a href="#supported-formats">Compare formats</a>
 </p>
 
 <p align="center">
@@ -37,11 +37,11 @@
 2. Drop your EPUBs onto the window or select **Choose books**.
 3. Select **Show in folder** to find the cleaned copy beside the original. For example, `Novel.epub` becomes `Novel (cleaned).epub`.
 
-If a book needs no changes, Rebind skips the copy. If one file fails, the rest of the batch keeps going. In the development build, fix the problem and choose **Retry** beside the failed book. Rebind checks the same file again and leaves the other results alone.
+If a book needs no changes, Rebind skips the copy. If one file fails, the rest of the batch keeps going. In portable 1.4.2, fix the problem and choose **Retry** beside the failed book. Rebind checks just that file.
 
 ## Taking Rebind to another PC
 
-In the development build, the portable app creates `Rebind.theme.txt` beside `Rebind.exe` the first time you change the theme. Close Rebind and move both files together to keep your preference. To reset it, delete the theme file. Each folder has its own setting. If the folder is read-only, theme changes last only until you close Rebind. You can still clean books in a writable folder.
+Portable 1.4.2 creates `Rebind.theme.txt` beside `Rebind.exe` the first time you change the theme. Close Rebind and move both files together to keep your preference. To reset it, delete the theme file. Each folder has its own setting. If the folder is read-only, theme changes last only until you close Rebind. You can still clean books in a writable folder.
 
 Older portable versions used local app data. The new portable build starts in light mode unless you bring a theme file. It leaves the old preference untouched. The Microsoft Store version continues using your Windows profile.
 
@@ -56,9 +56,9 @@ Both examples come from [The Morning Train](https://github.com/xKingPanda/Rebind
 | The &nbsp; train left Tokyo ,<br>and the city slipped away . | The train left Tokyo, and the city slipped away. |
 | 列車は｜東京《とうきょう》 を出た。 | 列車は<ruby>東京<rt>とうきょう</rt></ruby>を出た。 |
 
-The development build keeps parenthetical notes such as `予定（たぶん）` in the sentence. It formats explicit readings such as `東京《とうきょう》`. Your ebook reader controls how furigana appear. Check a few pages for intentional line breaks before transferring a book.
+Portable 1.4.2 keeps parenthetical notes such as `予定（たぶん）` in the sentence. It formats explicit readings such as `東京《とうきょう》`. Your ebook reader controls how furigana appear. Check a few pages for intentional line breaks before transferring a book.
 
-### Inspect the saved copy in the development build
+### Inspect the saved copy in portable 1.4.2
 
 Choose **View changes** after cleaning a book, or **Changes** beside a saved book in a batch. Use **Previous** and **Next** or the arrow keys. Press **Esc** to return to the results.
 
@@ -70,9 +70,9 @@ Rebind shows up to three examples from the current cleanup. Some changes, such a
 
 ## Supported formats
 
-The [published 1.3.0 downloads](docs/releases/1.3.0.md) and the source in this repository accept different files.
+**Upgrading from 1.3.0?** Portable 1.4.2 no longer runs Calibre. For AZW, AZW3 or MOBI input, use the [previous portable release](https://github.com/xKingPanda/Rebind/releases/tag/v1.3.0) or supply an EPUB.
 
-| Input | Store and portable 1.3.0 | Development build |
+| Input | Store 1.3.0 | Portable 1.4.2 |
 | --- | --- | --- |
 | EPUB | Preserves the original images | Preserves the original images |
 | FictionBook 2 | Unsupported | Cleans prose spacing in uncompressed FB2 files and saves a UTF-8 copy |
@@ -81,14 +81,9 @@ The [published 1.3.0 downloads](docs/releases/1.3.0.md) and the source in this r
 
 For standalone web pages, use complete documents with explicit `html` and `body` tags and balanced elements.
 
-## Roadmap
+## Releases
 
-[Rebind 1.3.0](https://github.com/xKingPanda/Rebind/releases/tag/v1.3.0) shipped on the Microsoft Store and GitHub. See [how we verified both downloads](docs/releases/1.3.0.md).
-
-| Stage | Work |
-| --- | --- |
-| [Launch follow-up](https://github.com/xKingPanda/Rebind/milestone/1) | Share English and Japanese examples with readers and review first-book feedback. |
-| [1.4.1 in development](docs/releases/1.4.1.md) | FB2 and HTML cleanup, single-book retries and portable settings. The [1.4.0 candidates](docs/releases/1.4.0.md) shared a version across different builds and are retired. |
+[Portable 1.4.2](docs/releases/1.4.2.md) adds comparisons, individual retries and support for more file types. [Store 1.3.0](docs/releases/1.3.0.md) remains available separately. The screenshots above show the portable version.
 
 ## Help and development
 

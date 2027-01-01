@@ -45,8 +45,14 @@ internal sealed class RepairExample
             else
             {
                 var element = node as XElement;
-                if (element == null || element.Name.LocalName != "br" || text.Length >= MaxParagraph) return null;
-                text.Append('\n');
+                if (element == null || element.Name.Namespace != paragraph.Name.Namespace) return null;
+                if (element.Name.LocalName == "br" && element.FirstNode == null) text.Append('\n');
+                else if ((element.Name.LocalName == "em" || element.Name.LocalName == "strong" ||
+                          element.Name.LocalName == "i" || element.Name.LocalName == "b") &&
+                         !element.HasAttributes && element.Nodes().All(n => n.NodeType == System.Xml.XmlNodeType.Text))
+                    text.Append(element.Value);
+                else return null;
+                if (text.Length > MaxParagraph) return null;
             }
         }
         return text.ToString();
