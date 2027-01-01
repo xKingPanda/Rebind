@@ -92,6 +92,7 @@ if ($window.Background.Color.R -gt 50) {throw "Theme"}
 Save-View dark
 . "$PSScriptRoot\fictionbook.ps1"
 . "$PSScriptRoot\html.ps1"
+. "$PSScriptRoot\lines.ps1"
 if (Test-Path "$PSScriptRoot\Sample.epub") {
  Copy-Item "$PSScriptRoot\Sample.epub" $dir
  Test-Drop "$dir\Sample.epub" 'Your EPUB is ready'
