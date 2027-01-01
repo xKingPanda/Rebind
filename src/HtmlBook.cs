@@ -93,24 +93,35 @@ static class HtmlBook
                 if (scope.Name == null && token.Value.TrimStart('\ufeff').Trim().Length != 0) throw Unsupported();
                 if (scope.Body && !scope.Skip && scope.Prose && (scope.Language == "" || scope.Language == "en" || scope.Language == "ja"))
                 {
-                    var text = new XText(token.Value);
-                    int start = token.Index;
-                    int spacing = result.Spacing;
-                    bool english = scope.Language != "ja";
-                    while (scope.Name == "p" && text.Value.Length < 65536)
+                    var lines = new List<XText> { new XText(token.Value) };
+                    var breaks = new List<Match>();
+                    while (scope.Name == "p" && i - token.Index < 65536)
                     {
                         Match br = BareBreak.Match(source, i);
-                        if (!br.Success || !TextFix.JoinLine(text, new XText(br.Groups[1].Value), english)) break;
-                        result.Spacing++;
+                        if (!br.Success) break;
+                        lines.Add(new XText(br.Groups[1].Value));
+                        breaks.Add(br);
                         i += br.Length;
                     }
-                    if (english) TextFix.FixEnglishSpacing(text, result);
-                    string cleaned = scope.Language == "en" ? text.Value : TextFix.CloseGaps(text.Value, result);
-                    output.Append(cleaned);
-                    if (result.HasRoom && result.Spacing != spacing && i - start <= RepairExample.MaxParagraph)
+                    int spacing = result.Spacing;
+                    bool english = scope.Language != "ja";
+                    if (breaks.Count > 0) TextFix.JoinLines(lines, english, result);
+                    for (int part = 0; part < lines.Count; part++)
                     {
-                        string before = Regex.Replace(source.Substring(start, i - start), @"<br\s*/?>", "\n", Options);
-                        result.Remember(System.Net.WebUtility.HtmlDecode(before), System.Net.WebUtility.HtmlDecode(cleaned));
+                        var text = lines[part];
+                        if (text.Value.Length == 0) continue;
+                        int start = part == 0 ? token.Index : breaks[part - 1].Groups[1].Index;
+                        if (part > 0) output.Append(source, breaks[part - 1].Index, start - breaks[part - 1].Index);
+                        if (english) TextFix.FixEnglishSpacing(text, result);
+                        string cleaned = scope.Language == "en" ? text.Value : TextFix.CloseGaps(text.Value, result);
+                        output.Append(cleaned);
+                        while (part < breaks.Count && lines[part + 1].Value.Length == 0) part++;
+                        int end = part < breaks.Count ? breaks[part].Index : i;
+                        if (result.HasRoom && result.Spacing != spacing && end - start <= RepairExample.MaxParagraph)
+                        {
+                            string before = Regex.Replace(source.Substring(start, end - start), @"<br\s*/?>", "\n", Options);
+                            result.Remember(System.Net.WebUtility.HtmlDecode(before), System.Net.WebUtility.HtmlDecode(cleaned));
+                        }
                     }
                     continue;
                 }
