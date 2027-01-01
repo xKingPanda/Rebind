@@ -4,7 +4,7 @@ Pull requests and pushes to `main` run the [Windows workflow](https://github.com
 
 ## Publish an update
 
-[Rebind 1.4.2](../docs/releases/1.4.2.md) went to GitHub with the portable-only marker. The Store job was skipped. The verified main build went to certification separately with manual publishing selected. Check [issue #34](https://github.com/xKingPanda/Rebind/issues/34) before any further Store action. Do not resubmit this version or use the archived 1.4.1 package.
+[Rebind 1.4.2](../docs/releases/1.4.2.md) shipped through two builds. GitHub published the portable app with the portable-only marker and skipped the Store job. Microsoft certified the main build separately. See [issue #34](https://github.com/xKingPanda/Rebind/issues/34) for the manual publication and upgrade checks. Do not resubmit this version or use the archived 1.4.1 package.
 
 For a future Store update, follow these steps.
 
@@ -85,6 +85,9 @@ The script compiles a private copy of the source, validates the MSIX with MakeAp
 
 ## Check the live release
 
-Install from the Store on a clean Windows profile. Launch from Start, drop in Sample.epub, and check **Show in folder**. Confirm that the original remains and that the cleaned copy needs no further edits. Check that unsupported formats leave the source untouched. Check theme persistence after closing and reopening the app.
+1. Confirm the new submission under **Store presence** in Partner Center. Check the public description, release notes and screenshots against the approved listing.
+2. Test an in-place update on a PC with the previous Store release. Before updating, record the theme and the hashes of a sample and its cleaned copy. After updating, check that all three are unchanged.
+3. Verify the installed version and Store signature. Compare the installed executable with the hash from the build that produced the submitted MSIX.
+4. On a clean Windows profile, install from the Store and launch from Start. Drop in a fresh copy of [Sample.epub](Sample.epub). Inspect both examples and check that **Show in folder** selects the cleaned copy. Check that cleaning it again creates no extra file, unsupported inputs stay untouched and the theme persists across launches.
 
-For updates, increase the version in `src/App.cs` and keep the fourth component zero. Reuse the same product identity.
+Record the upgrade and clean installation results separately. Note any checks that are still pending.

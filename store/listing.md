@@ -2,7 +2,7 @@
 
 English (United States) · DemonTech · Productivity · Books + reference
 
-This is the listing submitted for certification. [Issue #34](https://github.com/xKingPanda/Rebind/issues/34) tracks the release decision and live Store checks.
+This is the English listing for [Rebind 1.4.2 in the Microsoft Store](https://apps.microsoft.com/detail/9MZ84BWPNXCL). See [issue #34](https://github.com/xKingPanda/Rebind/issues/34) for the publication and upgrade checks.
 
 ## What's new in 1.4.2
 
