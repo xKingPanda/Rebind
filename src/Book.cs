@@ -21,8 +21,6 @@ public static partial class Book
             {
                 Verify(input);
                 var readings = new ReadingIndex();
-                foreach (var page in input.Entries.Where(e => IsPageExtension(Path.GetExtension(e.Name).ToLowerInvariant())))
-                    readings.Learn(Read(page));
                 using (var stagedFile = new FileStream(stage, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
                 {
                     WriteMimeHeader(stagedFile);
