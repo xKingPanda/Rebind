@@ -26,7 +26,9 @@ Run `tests/window.ps1` with the staged sample. The test renders WPF controls off
 
 The example list keeps the first available excerpt for each of three categories. It limits each side to 180 UTF-16 code units and skips unsupported markup. A book with only style repairs can have a saved copy without an example. The window test covers English and Japanese EPUBs, HTML and FB2.
 
-To refresh the screenshots, use the fresh folder printed by the window test. Copy `home.png`, `dark.png`, `english-light.png`, `furigana-dark.png`, `batch.png`, `unchanged.png` and `failed.png` to `docs`. Copy `sample-light.png` as `docs/done.png`. Run `pwsh -NoProfile -STA -File store/screenshots.ps1` and inspect all four results. Use only the public sample and invented files.
+To refresh the README screenshots, use the fresh folder printed by the window test. Copy `home.png`, `dark.png`, `english-light.png`, `furigana-dark.png`, `batch.png`, `unchanged.png` and `failed.png` to `docs`. Copy `sample-light.png` as `docs/done.png`.
+
+For the Store, check the [six desktop screenshots and captions](../store/listing.md) against the candidate. The four panels from `store/screenshots.ps1` show an older version. Use only the public sample and invented files.
 
 Before release, check real keyboard focus and File Explorer selection on an installed build. Run the [first-book test](first-book.md) separately.
 

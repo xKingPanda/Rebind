@@ -9,13 +9,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/xKingPanda/Rebind/releases/latest/download/Rebind.exe"><strong>Download portable Rebind.exe</strong></a><br>
-  <sub>Free · Windows 10 or 11 · 64-bit · .NET Framework 4.8</sub>
+  <a href="https://apps.microsoft.com/detail/9MZ84BWPNXCL"><strong>Get Rebind from the Microsoft Store</strong></a> ·
+  <a href="https://github.com/xKingPanda/Rebind/releases/latest/download/Rebind.exe">Download portable Rebind.exe</a><br>
+  <sub>Version 1.4.2 · Free · Windows 10 or 11 · 64-bit · .NET Framework 4.8</sub>
 </p>
 
 <p align="center">
   <sub>The portable app is unsigned. Windows SmartScreen may show a warning.</sub><br>
-  <a href="https://apps.microsoft.com/detail/9MZ84BWPNXCL">Microsoft Store edition (1.3.0)</a> · <a href="#supported-formats">Compare formats</a>
+  <a href="#supported-formats">Supported formats and changes since 1.3.0</a>
 </p>
 
 <p align="center">
@@ -37,7 +38,7 @@
 2. Drop your EPUBs onto the window or select **Choose books**.
 3. Select **Show in folder** to find the cleaned copy beside the original. For example, `Novel.epub` becomes `Novel (cleaned).epub`.
 
-If a book needs no changes, Rebind skips the copy. If one file fails, the rest of the batch keeps going. In portable 1.4.2, fix the problem and choose **Retry** beside the failed book. Rebind checks just that file.
+If a book needs no changes, Rebind skips the copy. If one file fails, the rest of the batch keeps going. When **Retry** appears, fix the problem and select it to check just that file.
 
 ## Taking Rebind to another PC
 
@@ -56,9 +57,9 @@ Both examples come from [The Morning Train](https://github.com/xKingPanda/Rebind
 | The &nbsp; train left Tokyo ,<br>and the city slipped away . | The train left Tokyo, and the city slipped away. |
 | 列車は｜東京《とうきょう》 を出た。 | 列車は<ruby>東京<rt>とうきょう</rt></ruby>を出た。 |
 
-Portable 1.4.2 keeps parenthetical notes such as `予定（たぶん）` in the sentence. It formats explicit readings such as `東京《とうきょう》`. Your ebook reader controls how furigana appear. Check a few pages for intentional line breaks before transferring a book.
+Rebind keeps parenthetical notes such as `予定（たぶん）` in the sentence. It formats explicit readings such as `東京《とうきょう》`. Your ebook reader controls how furigana appear. Check a few pages for intentional line breaks before transferring a book.
 
-### Inspect the saved copy in portable 1.4.2
+### Inspect the saved copy
 
 Choose **View changes** after cleaning a book, or **Changes** beside a saved book in a batch. Use **Previous** and **Next** or the arrow keys. Press **Esc** to return to the results.
 
@@ -70,20 +71,19 @@ Rebind shows up to three examples from the current cleanup. Some changes, such a
 
 ## Supported formats
 
-**Upgrading from 1.3.0?** Portable 1.4.2 no longer runs Calibre. For AZW, AZW3 or MOBI input, use the [previous portable release](https://github.com/xKingPanda/Rebind/releases/tag/v1.3.0) or supply an EPUB.
+**Upgrading from 1.3.0?** Rebind 1.4.2 no longer runs Calibre. For DRM-free AZW, AZW3 or MOBI books, use the [1.3.0 portable release](https://github.com/xKingPanda/Rebind/releases/tag/v1.3.0) with Calibre or open an EPUB instead.
 
-| Input | Store 1.3.0 | Portable 1.4.2 |
-| --- | --- | --- |
-| EPUB | Preserves the original images | Preserves the original images |
-| FictionBook 2 | Unsupported | Cleans prose spacing in uncompressed FB2 files and saves a UTF-8 copy |
-| HTML, HTM and XHTML | Unsupported | Cleans UTF-8 paragraphs and leaves linked files in place |
-| AZW, AZW3 and MOBI | Uses Calibre to convert compatible DRM-free books to EPUB | Unsupported. The original stays unchanged. |
+| Input | Microsoft Store and portable editions |
+| --- | --- |
+| EPUB | Fixes spacing, broken lines and furigana while preserving the original images |
+| FictionBook 2 | Cleans prose spacing in uncompressed FB2 files and saves a UTF-8 copy |
+| HTML, HTM and XHTML | Cleans UTF-8 paragraphs and leaves linked files in place |
 
 For standalone web pages, use complete documents with explicit `html` and `body` tags and balanced elements.
 
 ## Releases
 
-[Portable 1.4.2](docs/releases/1.4.2.md) adds comparisons, individual retries and support for more file types. [Store 1.3.0](docs/releases/1.3.0.md) remains available separately. The screenshots above show the portable version.
+[Rebind 1.4.2](docs/releases/1.4.2.md) adds comparisons, individual retries and support for more file types. If you installed Rebind from the Microsoft Store, open its [Store page](https://apps.microsoft.com/detail/9MZ84BWPNXCL) to check for an update.
 
 ## Help and development
 
