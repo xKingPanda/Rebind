@@ -286,3 +286,23 @@ $window.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.FrameworkElement]::Lo
 Wait-Cleanup 'Finished 2 books'
 if ($root.FindName('Detail').Text -ne '1 saved  ·  0 unchanged  ·  1 failed') {throw 'Startup batch'}
 $window.Close()
+
+$folder=(New-Item -ItemType Directory "$dir\aliases").FullName
+$other=(New-Item -ItemType Directory "$folder\other").FullName
+Copy-Item -LiteralPath $path -Destination "$folder\Book.epub"
+Copy-Item -LiteralPath $anchors -Destination "$other\Book.epub"
+Set-Content -LiteralPath "$folder\Book (cleaned).epub" -Value 'Earlier edit'
+$before=Get-ChildItem -LiteralPath $folder -File -Recurse | Get-FileHash
+$window=[MainWindow]::new([string[]]@("$folder\.\Book.epub","$folder\Book.epub","$other\..\Book.epub","bad|name.epub","$other\Book.epub"))
+$root=$window.Content
+$window.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.FrameworkElement]::LoadedEvent))
+Wait-Cleanup 'Finished 3 books'
+$rows=$root.FindName('Results').Items
+if ($rows[0].Output -ne "$folder\Book (cleaned) 2.epub" -or !$rows[1].Failed -or
+    $rows[2].Output -ne "$other\Book (cleaned).epub" -or
+    @(Get-ChildItem -LiteralPath $folder -File -Recurse -Force).Count -ne 5) {throw 'Unexpected outputs for equivalent paths'}
+foreach ($book in $before) {
+ if ((Get-FileHash -LiteralPath $book.Path).Hash -ne $book.Hash) {throw 'Startup changed an existing book'}
+}
+$window.Close()
+'PASS equivalent startup paths, separate same-name books, invalid input and earlier copies'
