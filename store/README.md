@@ -4,10 +4,14 @@ Pull requests and pushes to `main` run the [Windows workflow](https://github.com
 
 ## Publish an update
 
+For [portable 1.4.2](../docs/releases/1.4.2.md), include `<!-- portable-only -->` on its own line in the release notes before publishing. Verify that the Microsoft Store job was skipped. Do not submit the archived 1.4.1 package.
+
+For a future Store update, follow these steps.
+
 1. Check Partner Center for pending submissions and the live package. Stop if a submission is pending or you cannot identify it. Never publish the [retired 1.4.0 candidates](../docs/releases/1.4.0.md).
 2. In a pull request, update both versions in `src/App.cs` to a higher version. Keep the fourth number zero. Run the [manual release checks](../docs/development.md) and record the results in the PR.
 3. After review and a passing **Build and test Rebind** check, verify the merged commit on `main`. [Check the artifact](#check-a-release-artifact) from that run.
-4. Review the [1.4.1 checklist](../docs/releases/1.4.1.md) before choosing a submission path. Automatic submission reuses the live listing.
+4. Complete the [first-book test](../docs/first-book.md) for the candidate and check the listing against its supported formats. Automatic submission reuses the live listing. If the listing still promises conversion, update it with the package in Partner Center.
 5. [Create a release](https://github.com/xKingPanda/Rebind/releases/new) from the verified commit. Include user-facing changes and leave the assets empty. Publish using the matching tag below.
 
 | Event | GitHub assets | Partner Center |
