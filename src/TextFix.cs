@@ -41,14 +41,14 @@ static class TextFix
     static readonly Regex EnglishSpace = new Regex(@"(?<=[A-Za-z0-9])(?<extra> +)(?=[,;:!?]|\.(?![.0-9]))|(?<=[A-Za-z0-9,.!?'”’]) {2,}(?=[A-Za-z0-9“‘])");
     static readonly Regex LatinWord = new Regex("[A-Za-z]{2,}");
     static readonly Regex EnglishContinuation = new Regex(@"^[ \t\r\n]*[a-z]");
-    static readonly Regex EnglishEnd = new Regex(@"[A-Za-z](?:[A-Za-z\u00ad-]| *,)[ \t\r\n]*\z");
+    static readonly Regex EnglishEnd = new Regex(@"(?:[A-Za-z](?:[A-Za-z\u00ad-]| *,)|\b[aI])\z");
 
     static void Visit(XElement element, ReadingIndex readings, Result result, string language, bool prose, int depth = 0)
     {
         if (depth > 256) throw new System.IO.InvalidDataException("This chapter has too many nested elements.");
         string name = element.Name.LocalName;
         if (Protected.Contains(name) || (string)element.Attribute(XNamespace.Xml + "space") == "preserve"
-            || Regex.IsMatch((string)element.Attribute("class") ?? "", @"\b(poem|poetry|verse|stanza|lyrics|haiku|tanka)\b", RegexOptions.IgnoreCase)
+            || Regex.IsMatch((string)element.Attribute("class") ?? "", @"\b(poem|poetry|verse|stanza|lyrics|haiku|tanka|list)\b", RegexOptions.IgnoreCase)
             || Regex.IsMatch((string)element.Attribute(XName.Get("type", "http://www.idpf.org/2007/ops")) ?? "", @"\b(poem|verse|stanza|lyrics)\b")
             || Regex.IsMatch((string)element.Attribute("style") ?? "", @"white-space\s*:\s*(pre|break-spaces)", RegexOptions.IgnoreCase))
             return;
@@ -146,7 +146,7 @@ static class TextFix
             if (lines.Count == 1) continue;
             i += lines.Count - 2;
             JoinLines(lines, english, result);
-            foreach (var line in lines.Where(t => t.Value.Length == 0))
+            foreach (var line in lines.Skip(1).Where(t => t.Value.Length == 0))
             {
                 line.PreviousNode.Remove();
                 line.Remove();

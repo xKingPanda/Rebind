@@ -9,7 +9,7 @@ sealed class ReadingIndex
     const string Base = @"(?:[０-９0-9]{0,4}" + Han + @"|[ａ-ｚＡ-Ｚ]{1,10})";
     const string Kana = @"[ぁ-ゖァ-ヺーゝゞヽヾ゙゚・]{1,30}";
     static readonly Regex Word = new Regex("^" + Base + "$");
-    static readonly Regex Sound = new Regex("^" + Kana + "$");
+    static readonly Regex Sound = new Regex("^" + Kana + @"\z");
 
     static bool EmptyAnchor(XNode node)
     {
@@ -23,7 +23,8 @@ sealed class ReadingIndex
         var kana = middle.NextNode as XText;
         return word != null && kana != null && !(word is XCData) && !(kana is XCData)
             && EmptyAnchor(word.PreviousNode) && EmptyAnchor(middle) && EmptyAnchor(kana.NextNode)
-            && !Char.IsWhiteSpace(word.Value.Last()) && Sound.IsMatch(kana.Value);
+            && word.Value.Length > 0 && !Char.IsWhiteSpace(word.Value[word.Value.Length - 1])
+            && Sound.IsMatch(kana.Value);
     }
 
     public void Restore(XElement parent, Result result)
@@ -43,8 +44,8 @@ sealed class ReadingIndex
             if (!Word.IsMatch(key) && !kanaGloss) continue;
             if (EmptyAnchor(word.PreviousNode)) word.PreviousNode.Remove();
             kana.NextNode.Remove();
-            string indent = word.Value.Substring(0, word.Value.Length - word.Value.TrimStart().Length);
-            if (indent.Contains("　")) word.AddBeforeSelf(new XText(indent));
+            if (word.Value.Length > key.Length)
+                word.AddBeforeSelf(new XText(word.Value.Substring(0, word.Value.Length - key.Length)));
             if (result.HasRoom && word.Value.Length + kana.Value.Length <= RepairExample.Limit)
                 result.Remember(word.Value + kana.Value, key, reading);
             word.ReplaceWith(Ruby(ns, key, reading));

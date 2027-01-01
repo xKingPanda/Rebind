@@ -175,7 +175,7 @@ static class HtmlBook
                 {
                     case "lang": case "xml:lang": scope.Language = value.Split('-')[0].ToLowerInvariant(); break;
                     case "xml:space": case "style": case "contenteditable": scope.Skip = true; break;
-                    case "class": scope.Skip |= Regex.IsMatch(value, @"\b(poem|poetry|verse|stanza|lyrics|haiku|tanka|code)\b", Options); break;
+                    case "class": scope.Skip |= Regex.IsMatch(value, @"\b(poem|poetry|verse|stanza|lyrics|haiku|tanka|list|code)\b", Options); break;
                 }
             }
             if (!xml && Regex.IsMatch(name, "^(script|style|title|textarea|iframe|noembed|noframes|xmp)$"))
