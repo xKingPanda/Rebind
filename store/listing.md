@@ -1,62 +1,86 @@
-# Rebind for the Microsoft Store
+# Rebind 1.4.2 for the Microsoft Store
 
-Use the English listing for **Rebind** by **DemonTech**. The suggested category is **Productivity**.
+English (United States) · DemonTech · Productivity · Books + reference
 
-## What's new in 1.4.1
+This is the listing submitted for certification. [Issue #34](https://github.com/xKingPanda/Rebind/issues/34) tracks the release decision and live Store checks.
 
-Compare passages from your original book with the cleaned copy. Rebind leaves Japanese notes in parentheses and formats explicit EPUB readings as furigana. You can also clean up FictionBook 2 and HTML files, or retry one failed book.
+## What's new in 1.4.2
+
+Rebind 1.4.2 no longer converts AZW, AZW3 or MOBI files through Calibre. If you have a DRM-free EPUB edition, open that file instead.
+
+- Compare the original passage with the cleaned text or see a Japanese reading above the kanji.
+- Clean up FB2 books and standalone HTML, HTM and XHTML pages.
+- Retry one failed book without repeating the batch.
+- Join consecutive breaks in prose while preserving marked lists and verse.
+- Restore adjacent furigana and leave incomplete reading markers alone.
+- Avoid extra copies when the same file appears twice in a batch.
 
 ## Short description
 
-Fix spacing in English and Japanese ebooks, turn inline EPUB readings into furigana, and keep your originals.
+Fix broken lines and spacing in English and Japanese ebooks. Restore furigana, compare passages and keep your originals. Works offline.
 
 ## Description
 
-When a sentence breaks halfway across the page, Rebind can join the lines and remove stray spaces. In Japanese EPUBs, it can turn readings such as 東京《とうきょう》 into furigana. Your ebook reader controls how the readings appear.
+Rebind joins sentences split across lines, removes stray spaces and turns Japanese readings into furigana.
 
-Drop books onto Rebind or select Choose books. Rebind works offline, without an account. Your books stay on your computer.
+Drop one book or a whole batch into Rebind. It works offline and saves each corrected copy beside the original. If a book needs no changes, Rebind skips the extra copy.
 
-Rebind saves corrected copies beside your originals and skips books that need no changes. Select View changes to inspect available examples, or Show in folder to find the copy. After fixing a problem with one file, choose Retry to check that file again.
+In Japanese EPUBs, Rebind can turn 東京《とうきょう》 into 東京 with the reading とうきょう above it. It uses readings already in the book and leaves notes in parentheses alone. Your ebook reader controls how furigana appear.
 
-EPUB cleanup and spacing fixes for uncompressed FB2 and well-formed UTF-8 HTML, HTM and XHTML files need no extra software. Furigana formatting applies to EPUB output. AZW, AZW3 and MOBI input is no longer supported. Check a few pages for ambiguous readings and intentional line breaks.
+When examples are available, compare up to three passages per book. Select View changes for one book or Changes beside a book in a batch. Show in folder takes you to the saved copy. If a file was moved, put it back and retry just that book.
+
+Supported files
+
+- EPUB for English and Japanese spacing, broken lines and furigana
+- Uncompressed FictionBook 2 (FB2) for prose spacing
+- Standalone UTF-8 HTML, HTM and XHTML pages for spacing and broken lines. Use well-formed pages with both HTML and body tags.
+
+Use DRM-free books. Rebind no longer converts AZW, AZW3 or MOBI files. Check a few pages for intentional spacing and line breaks before transferring a book.
+
+No account is required. Rebind does not upload your books.
 
 ## Product features
 
-- See which books Rebind saved, which needed no changes, and which failed.
-- Stop a batch after the current book finishes.
-- Turn Japanese inline readings into furigana.
-- Keep your originals and retry individual files.
-- Switch between light and dark themes.
+- Compare original and cleaned passages
+- Format existing Japanese readings as furigana in EPUBs
+- Clean several books at once, even in different formats
+- Retry a single file or stop after the current book
+- Find each cleaned copy in File Explorer
+- Work offline in light or dark mode
 
 ## Listing fields
 
 | Field | Value |
 | --- | --- |
-| Language | English (United States) |
-| [Keywords](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/add-additional-information) | EPUB cleanup, ebook formatting, Japanese, furigana, ruby text, spacing, line breaks |
-| Support | https://github.com/xKingPanda/Rebind/issues |
-| [Privacy policy](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/support-info) | Paste the [policy text](../docs/privacy.md) into Partner Center. Books and file paths can contain personal information. Disclose local access even though Rebind sends nothing to the developer. |
-| Store logo | [AppTile.png](Screenshots/AppTile.png) |
-| [Desktop screenshots](https://learn.microsoft.com/windows/apps/publish/publish-your-app/screenshots-and-images) | [Before and after](Screenshots/01-Changes.png), [saved copies](Screenshots/02-Results.png), [unchanged and failed books](Screenshots/03-Retry.png), [themes](Screenshots/04-Themes.png) |
+| Keywords | EPUB cleanup, ebook formatting, furigana, Japanese reading, line breaks, FB2, spacing |
+| Website | [Rebind](https://github.com/xKingPanda/Rebind) |
+| Support | [Issue tracker](https://github.com/xKingPanda/Rebind/issues) |
+| Privacy | [Privacy policy](../docs/privacy.md). The Store app keeps the theme under local app data. |
+| Artwork | [300 × 300 app tile](Screenshots/1.4.2/AppTile.png) and [1920 × 1080 hero](Screenshots/1.4.2/Hero.png). The existing poster and box art were retained. |
 
-Complete the [IARC questionnaire](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/age-ratings) for the submitted build. Rebind processes books users supply. It includes no ebook catalog, chat, online sharing, ads, or purchases. Use the ratings IARC returns.
+## Desktop screenshots
 
-## Certification notes
+Each screenshot is a 1920 × 1080 PNG. The captions are separate Store fields. The order below matches the final export.
 
-Attach [Sample.epub](Sample.epub) to the certification notes if the form accepts it. Otherwise, provide a public download link after publishing the sample. Test the link while signed out. The sample contains original text created for this test.
+| Screenshot | Caption |
+| --- | --- |
+| [01 Line breaks](Screenshots/1.4.2/01-Line-breaks.png) | Compare the original sentence with the saved copy after Rebind joins a broken line and removes stray spaces. |
+| [02 Furigana](Screenshots/1.4.2/02-Furigana.png) | See とうきょう above 東京. Rebind uses the reading already in the EPUB. |
+| [03 Choose books](Screenshots/1.4.2/03-Choose-books.png) | Drop books into Rebind or choose files from your PC. |
+| [04 Saved copy](Screenshots/1.4.2/04-Saved-copy.png) | See how many fixes Rebind made, then find the cleaned copy beside the original. |
+| [05 Retry](Screenshots/1.4.2/05-Retry.png) | Restore a missing file and retry just that book. The unchanged EPUB needs no extra copy. |
+| [06 Batch](Screenshots/1.4.2/06-Batch.png) | Check the results for an FB2 book and an HTML page in the same batch. |
 
-### Notes for testers
+## Reviewer walkthrough
 
-No account, internet connection or additional software is needed to clean an EPUB.
+Save the [1.4.2 sample](https://raw.githubusercontent.com/xKingPanda/Rebind/v1.4.2/store/Sample.epub) in an empty, writable folder. Rebind works offline without an account, Calibre or administrator rights.
 
-1. Save Sample.epub in a new, empty folder under Documents.
-2. Launch Rebind from Start. Select Choose books and open Sample.epub. Expect "Your EPUB is ready".
-3. Select View changes. Check the joined sentence and select Next to see とうきょう above 東京.
-4. Select Back to results, then Show in folder. File Explorer should select Sample (cleaned).epub alongside Sample.epub.
-5. Drag Sample (cleaned).epub from File Explorer onto Rebind. Expect "No changes found". The folder should still contain just the two books.
+1. Open Rebind from Start. Select **Choose books** and open **Sample.epub**. Expect five spacing fixes and one furigana fix.
+2. Choose **View changes**. Check the joined sentence, then choose **Next** to see とうきょう above 東京.
+3. Choose **Back to results**, then **Show in folder**. Explorer should select **Sample (cleaned).epub** beside the original.
+4. Drop the cleaned copy into Rebind. Expect **No changes found** and no extra file.
+5. Change the theme, close Rebind and reopen it. The theme should persist.
 
-Unsupported files show an error and remain unchanged.
+## Why Rebind uses runFullTrust
 
-### Justification for [runFullTrust](https://learn.microsoft.com/windows/apps/package-and-deploy/app-capability-declarations)
-
-Rebind runs as a WPF desktop application under the signed-in user's account. It uses .NET Framework file APIs to read selected books, stage changes, and save corrected copies beside the originals. Show in folder opens File Explorer with the output selected. Rebind does not request administrator privileges or install background services.
+Rebind is a WPF desktop app that runs under the signed-in user's account. It uses .NET Framework file APIs to open books the user selects, create temporary files and save cleaned copies beside the originals. Show in folder uses the Windows shell to locate and select the saved file in File Explorer. Rebind does not request administrator privileges or install a background service. Version 1.4.2 no longer launches Calibre or converts AZW, AZW3 or MOBI files.
